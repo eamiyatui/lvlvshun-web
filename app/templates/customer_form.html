@@ -1,0 +1,121 @@
+{% extends "base.html" %}
+{% block title %}{% if mode == 'new' %}新增客户{% else %}编辑客户{% endif %} - 铝铝顺{% endblock %}
+{% block content %}
+<div class="page-head">
+    <div>
+        <h1>{% if mode == 'new' %}新增客户{% else %}编辑客户{% endif %}</h1>
+        <p>日常录单只需要客户姓名，其他信息可按需补充。</p>
+    </div>
+    <a class="btn" href="/customers">返回客户档案</a>
+</div>
+
+<section class="panel form-panel">
+    <form method="post">
+        <div class="form-line">
+            <label>客户姓名</label>
+            <input name="name" value="{{ customer.name or '' }}" required>
+        </div>
+
+        <details class="more-box">
+            <summary>更多客户信息</summary>
+
+            <div class="form-line">
+                <label>手机号</label>
+                <input name="phone" value="{{ customer.phone or '' }}">
+            </div>
+
+            <div class="form-line">
+                <label>地址</label>
+                <input name="address" value="{{ customer.address or '' }}">
+            </div>
+
+            <div class="form-line">
+                <label>备注</label>
+                <textarea name="note">{{ customer.note or '' }}</textarea>
+            </div>
+        </details>
+
+        {% set special = customer.is_special_drawing_customer if customer.is_special_drawing_customer is defined else 0 %}
+        <details class="more-box" open>
+            <summary>雕刻与弯圆价格</summary>
+
+            <label class="check-line">
+                <input id="specialPriceToggle" name="is_special_drawing_customer" value="1" type="checkbox" {% if special %}checked{% endif %}>
+                <span>是否为特价顾客</span>
+            </label>
+
+            <div class="price-hint">未开启特价时使用默认价格；开启后可为该客户单独维护价格，关闭后恢复默认。</div>
+
+            <input type="hidden" name="drawing_board_material_price" value="{{ drawing_defaults.board_material_price }}">
+            <input type="hidden" name="drawing_grid_material_price" value="{{ drawing_defaults.grid_material_price }}">
+            <input type="hidden" name="drawing_board_process_price" value="{{ drawing_defaults.board_process_price }}">
+            <input type="hidden" name="drawing_grid_process_price" value="{{ drawing_defaults.grid_process_price }}">
+            <input id="drawingMaterialPricesJson" type="hidden" name="drawing_material_prices_json" value="{}">
+
+            <div class="dw-special-price-table">
+                <div class="dw-special-price-head">
+                    <span>材料</span>
+                    <span>材料费</span>
+                    <span>加工费</span>
+                </div>
+                {% for material in drawing_materials %}
+                {% set saved = customer_drawing_price.material_prices.get(material.name) %}
+                <div class="dw-special-price-row" data-material-name="{{ material.name }}" data-category="{{ material.category }}" data-kind="{{ material.dw_kind }}" data-unit="{{ material.unit }}">
+                    <div class="dw-special-material">
+                        <strong>{{ material.name }}</strong>
+                        <span>{{ material.category }} / {{ material.unit }}</span>
+                    </div>
+                    <input class="special-price-input dw-unit-price" type="number" min="0" step="0.01"
+                           data-default="{{ material.unit_price }}"
+                           value="{{ saved.unit_price if special and saved else material.unit_price }}">
+                    <input class="special-price-input dw-process-price" type="number" min="0" step="0.01"
+                           data-default="{{ material.process_price }}"
+                           value="{{ saved.process_price if special and saved else material.process_price }}">
+                </div>
+                {% endfor %}
+            </div>
+        </details>
+
+        <div class="form-actions">
+            <button type="submit">保存</button>
+            <a class="btn" href="/customers">取消</a>
+        </div>
+    </form>
+</section>
+<script>
+function syncSpecialPriceFields() {
+    const checked = document.getElementById("specialPriceToggle").checked;
+    document.querySelectorAll(".special-price-input").forEach(input => {
+        input.disabled = !checked;
+        if (!checked) input.value = input.dataset.default;
+    });
+    syncDrawingMaterialPricesJson();
+}
+
+function syncDrawingMaterialPricesJson() {
+    const data = {};
+    document.querySelectorAll(".dw-special-price-row").forEach(row => {
+        const name = row.dataset.materialName;
+        data[name] = {
+            name,
+            category: row.dataset.category || "",
+            dw_kind: row.dataset.kind || "",
+            unit: row.dataset.unit || "",
+            unit_price: Number(row.querySelector(".dw-unit-price").value || 0),
+            process_price: Number(row.querySelector(".dw-process-price").value || 0)
+        };
+    });
+    document.getElementById("drawingMaterialPricesJson").value = JSON.stringify(data);
+}
+document.addEventListener("DOMContentLoaded", () => {
+    const toggle = document.getElementById("specialPriceToggle");
+    toggle.addEventListener("change", syncSpecialPriceFields);
+    document.querySelectorAll(".special-price-input").forEach(input => {
+        input.addEventListener("input", syncDrawingMaterialPricesJson);
+        input.addEventListener("change", syncDrawingMaterialPricesJson);
+    });
+    document.querySelector("form").addEventListener("submit", syncDrawingMaterialPricesJson);
+    syncSpecialPriceFields();
+});
+</script>
+{% endblock %}

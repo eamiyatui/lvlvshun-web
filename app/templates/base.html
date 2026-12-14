@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>{% block title %}铝铝顺{% endblock %}</title>
+    <link rel="stylesheet" href="/static/style.css?v=2026080706">
+    {% block extra_head %}{% endblock %}
+</head>
+<body>
+    <aside class="sidebar">
+        <div class="brand">
+            <div class="brand-logo-row">
+                <img class="brand-logo-img" src="/static/logo_mark.png?v=2" alt="铝铝顺">
+                <div>
+                    <div class="brand-title">铝铝顺</div>
+                    <div class="brand-sub">铝材接单出单系统</div>
+                </div>
+            </div>
+        </div>
+
+        <a href="/" class="{% if active == 'dashboard' %}active{% endif %}">工作台</a>
+
+        <div class="menu-group">垭口套</div>
+        <a href="/orders/new" class="{% if active == 'order_new' %}active{% endif %}">新建垭口套</a>
+        <a href="/orders" class="{% if active == 'orders' %}active{% endif %}">垭口套订单</a>
+
+        <div class="menu-group">雕刻与弯圆</div>
+        <a href="/drawing-tool" class="{% if active == 'drawing_tool' %}active{% endif %}">新建雕弯图</a>
+        <a href="/drawing-prints" class="{% if active == 'drawing_prints' %}active{% endif %}">雕弯订单</a>
+
+        <div class="menu-group">管理与分析</div>
+        <a href="/materials" class="{% if active == 'materials' %}active{% endif %}">材料管理</a>
+        <a href="/customers" class="{% if active == 'customers' %}active{% endif %}">客户档案</a>
+        <a href="/customer-orders" class="{% if active == 'customer_orders' %}active{% endif %}">顾客订单</a>
+        <a href="/finance" class="{% if active == 'finance' %}active{% endif %}">收支统计</a>
+        <a href="/ai-analysis" class="{% if active == 'ai_analysis' %}active{% endif %}">AI分析</a>
+
+        <div class="menu-group">账户</div>
+        <a href="/logout">退出登录</a>
+    </aside>
+
+    <main class="main">
+        {% block content %}{% endblock %}
+    </main>
+</body>
+</html>

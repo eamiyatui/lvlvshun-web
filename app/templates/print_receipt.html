@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <title>客户回执单 - {{ order.order_no }}</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body class="print-body">
+    <div class="print-sheet">
+        <div class="print-head">
+            <h1>铝铝顺客户回执单</h1>
+            <p>订单号：{{ order.order_no }}</p>
+        </div>
+
+        <table class="print-table">
+            <tr><th>客户姓名</th><td>{{ order.customer_name or '' }}</td><th>联系电话</th><td>{{ order.customer_phone or '' }}</td></tr>
+            <tr><th>客户地址</th><td colspan="3">{{ order.customer_address or '' }}</td></tr>
+            <tr><th>产品类型</th><td>{{ order.product_type }}</td><th>订单号</th><td>{{ order.order_no }}</td></tr>
+            <tr><th>型材</th><td>{{ order.material_name or '' }}</td><th>颜色</th><td>{{ order.material_color or '' }}</td></tr>
+            <tr><th>宽度</th><td>{{ order.width_mm }} mm</td><th>高度</th><td>{{ order.height_mm }} mm</td></tr>
+            <tr><th>墙厚</th><td>{{ order.wall_thickness_mm }} mm</td><th>数量</th><td>{{ order.quantity }}</td></tr>
+            <tr><th>单套长度</th><td>{{ "%.3f"|format(order.unit_length_m) }} 米</td><th>总米数</th><td>{{ "%.3f"|format(order.total_length_m) }} 米</td></tr>
+        </table>
+
+        <table class="print-table">
+            <tr><th>材料费</th><td>¥{{ "%.2f"|format(order.material_amount) }}</td><th>加工费</th><td>¥{{ "%.2f"|format(order.processing_fee) }}</td></tr>
+            <tr><th>安装费</th><td>¥{{ "%.2f"|format(order.installation_fee) }}</td><th>运费</th><td>¥{{ "%.2f"|format(order.delivery_fee) }}</td></tr>
+            <tr><th>其他费用</th><td>¥{{ "%.2f"|format(order.other_fee) }}</td><th>优惠</th><td>¥{{ "%.2f"|format(order.discount_amount) }}</td></tr>
+            <tr class="print-total"><th>合计金额</th><td colspan="3">¥{{ "%.2f"|format(order.total_amount) }}</td></tr>
+        </table>
+
+        <div class="print-note">
+            <b>备注：</b>{{ order.customer_note or '无' }}
+        </div>
+
+        <div class="print-foot">
+            <span>下单时间：{{ order.created_at }}</span>
+            <span>客户签字：____________</span>
+        </div>
+
+        <div class="print-actions">
+            <button onclick="window.print()">打印</button>
+        </div>
+    </div>
+</body>
+</html>

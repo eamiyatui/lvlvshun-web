@@ -1,0 +1,338 @@
+{% extends "base.html" %}
+{% from "_yakuotao_frame.html" import yakuotao_frame %}
+{% block title %}出单 - 铝铝顺{% endblock %}
+{% block content %}
+{% set needs_width = order.product_type in ['三边垭口套', '四边垭口套'] %}
+{% set dimension_text = ('高 ' ~ order.height_mm ~ ' mm　宽 ' ~ order.width_mm ~ ' mm') if needs_width else ('长 ' ~ order.height_mm ~ ' mm') %}
+<div class="page-head">
+    <div>
+        <h1>垭口套出单</h1>
+        <p>{{ order.order_no }}</p>
+    </div>
+    <div class="head-actions">
+        <a class="btn" href="/orders">返回垭口套订单</a>
+        <a class="btn" href="/orders/{{ order.id }}">订单详情</a>
+    </div>
+</div>
+
+<section class="issue-layout">
+    <div class="issue-card">
+        <div class="issue-actions">
+            <button type="button" onclick="copyAsImage('receiptDoc')">复制图片</button>
+            <button type="button" onclick="downloadAsImage('receiptDoc', '客户回执单-{{ order.order_no }}.png')">下载图片</button>
+            <button type="button" onclick="printCard('receiptDoc')">打印</button>
+        </div>
+
+        <div id="receiptDoc" class="bolv-doc receipt-doc">
+            <div class="bolv-title">铝铝顺一体垭口套客户回执单</div>
+
+            <div class="bolv-meta">
+                <div>客户：{{ order.customer_name or '-' }}</div>
+                <div>单号：{{ order.order_no }}</div>
+                <div>下单日期：{{ order.created_at[:10] if order.created_at else '-' }}</div>
+                <div>交货日期：{{ order.delivery_date or '-' }}</div>
+            </div>
+
+            <table class="bolv-table">
+                <tr>
+                    <th>产品</th>
+                    <td>{{ order.product_type or '一体垭口套' }}</td>
+                    <th>数量</th>
+                    <td>{{ order.quantity }} 套</td>
+                </tr>
+                <tr>
+                    <th>型材</th>
+                    <td>{{ order.material_code or '' }} {{ order.material_name or '-' }}</td>
+                    <th>颜色</th>
+                    <td>{{ order.material_color or '-' }}</td>
+                </tr>
+                <tr>
+                    <th>款式</th>
+                    <td>{{ order.package_type }}　{{ order.product_type }}</td>
+                    <th>墙厚</th>
+                    <td>{{ order.wall_thickness_mm }} mm</td>
+                </tr>
+                <tr>
+                    <th>尺寸</th>
+                    <td colspan="3">{{ dimension_text }}　{{ order.dimension_type }}</td>
+                </tr>
+                <tr>
+                    <th>价格</th>
+                    <td colspan="3">单价：¥{{ "%.2f"|format(order.unit_price_snapshot or 0) }} / 米　米数：{{ "%.3f"|format(order.total_length_m or 0) }}　金额：¥{{ "%.2f"|format(order.total_amount or 0) }}</td>
+                </tr>
+                <tr>
+                    <th>备注</th>
+                    <td colspan="3">{{ order.customer_note or '无' }}</td>
+                </tr>
+            </table>
+
+            <div class="bolv-sign">
+                <span>客户签字：</span>
+                <span>经办人：</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="issue-card">
+        <div class="issue-actions">
+            <button type="button" onclick="copyAsImage('productionDoc')">复制图片</button>
+            <button type="button" onclick="downloadAsImage('productionDoc', '生产单-{{ order.order_no }}.png')">下载图片</button>
+            <button type="button" onclick="printCard('productionDoc')">打印</button>
+        </div>
+
+        <div id="productionDoc" class="bolv-doc production-doc">
+            <div class="bolv-top-red">
+                按单生产
+            </div>
+
+            <div class="bolv-title">铝铝顺一体垭口套生产单</div>
+
+            <div class="bolv-head-line">
+                <div>客户：{{ order.customer_name or '-' }}</div>
+                <div>单号：{{ order.order_no }}</div>
+            </div>
+
+            <div class="bolv-head-line">
+                <div>下单日期：{{ order.created_at[5:10] if order.created_at else '-' }}</div>
+                <div>交货日期：{{ order.delivery_date[5:10] if order.delivery_date else '-' }}</div>
+            </div>
+
+            <div class="bolv-main-grid">
+                <div>
+                    <table class="bolv-table compact">
+                        <tr>
+                            <th>产品</th>
+                            <td colspan="5">{{ order.product_type or '一体垭口套' }}{{ order.face_view_mm }}可视面</td>
+                        </tr>
+                        <tr>
+                            <th>颜色</th>
+                            <td colspan="5">{{ order.material_color or '-' }}</td>
+                        </tr>
+                        <tr>
+                            <th>款式</th>
+                            <td colspan="5">{{ order.package_type }}　{{ '三边' if order.product_type == '三边垭口套' else order.product_type }}</td>
+                        </tr>
+                        <tr>
+                            <th rowspan="2">已减尺</th>
+                            <td>{{ '高' if needs_width else '长' }}</td>
+                            <td>{{ '宽' if needs_width else '不计宽' }}</td>
+                            <td>墙厚</td>
+                            <td>左外高</td>
+                            <td>左内高</td>
+                        </tr>
+                        <tr>
+                            <td class="big-num">{{ order.height_mm }}</td>
+                            <td class="big-num">{{ order.width_mm if needs_width else '-' }}</td>
+                            <td class="big-num">{{ order.wall_thickness_mm }}</td>
+                            <td></td>
+                            <td></td>
+                        </tr>
+                        <tr>
+                            <th>数量</th>
+                            <td colspan="5" class="big-num">{{ order.quantity }}</td>
+                        </tr>
+                        <tr>
+                            <th>备注</th>
+                            <td colspan="5">{{ order.production_note or order.customer_note or '无' }}</td>
+                        </tr>
+                        <tr>
+                            <th>价格</th>
+                            <td colspan="5">单价：{{ "%.2f"|format(order.unit_price_snapshot or 0) }}　米数：{{ "%.3f"|format(order.total_length_m or 0) }}　金额：{{ "%.2f"|format(order.total_amount or 0) }}元</td>
+                        </tr>
+                    </table>
+                </div>
+
+                <div>
+                    <table class="bolv-table compact right-table">
+                        <tr>
+                            <th>{{ '套线高' if needs_width else '套线长' }}</th>
+                            <td>{{ order.height_mm }}*{{ order.quantity }}</td>
+                            <th>{{ '套线宽' if needs_width else '宽度' }}</th>
+                            <td>{{ (order.width_mm ~ '*' ~ order.quantity) if needs_width else '-' }}</td>
+                        </tr>
+                        <tr>
+                            <th>备注</th>
+                            <td colspan="3">内口含筋　{{ order.production_note or '按单加工' }}</td>
+                        </tr>
+                        <tr>
+                            <th>双包型号</th>
+                            <td>{{ order.matched_main_width_mm or '-' }}</td>
+                            <th>墙厚</th>
+                            <td>{{ order.wall_thickness_mm }}</td>
+                        </tr>
+                    </table>
+
+                    {{ yakuotao_frame(order.product_type, order.width_mm, order.height_mm, 'single') }}
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<script src="/static/html2canvas.min.js?v=2026070307"></script>
+<script>
+async function renderCard(cardId) {
+    const el = document.getElementById(cardId);
+    return await html2canvas(el, {
+        scale: 2,
+        backgroundColor: "#ffffff",
+        useCORS: true
+    });
+}
+
+async function copyAsImage(cardId) {
+    try {
+        if (!navigator.clipboard || !window.ClipboardItem) {
+            alert("当前浏览器暂不支持直接复制，请使用下载图片。");
+            return;
+        }
+        const canvas = await renderCard(cardId);
+        canvas.toBlob(async function(blob) {
+            await navigator.clipboard.write([
+                new ClipboardItem({"image/png": blob})
+            ]);
+            alert("已复制图片。");
+        }, "image/png");
+    } catch (e) {
+        alert("复制失败，请改用下载图片。");
+    }
+}
+
+async function downloadAsImage(cardId, filename) {
+    const canvas = await renderCard(cardId);
+    const a = document.createElement("a");
+    a.href = canvas.toDataURL("image/png");
+    a.download = filename;
+    a.click();
+}
+
+function printCard(cardId) {
+    const html = document.getElementById(cardId).outerHTML;
+    const css = `
+        <style>
+        @page { size:A4 portrait; margin:8mm; }
+        body { background:#fff; margin:0; padding:0; font-family:"SimSun","Microsoft YaHei",serif; }
+        .bolv-doc { width:190mm; min-height:128mm; box-sizing:border-box; margin:0 auto; background:#fff; color:#000; padding:8mm 9mm; position:relative; }
+        .bolv-title { text-align:center; font-size:21px; font-weight:700; margin:2px 0 8px; }
+        .bolv-meta,.bolv-head-line { display:flex; justify-content:space-between; font-size:15px; font-weight:700; margin:5px 0; }
+        .bolv-table { width:100%; border-collapse:collapse; font-size:14px; }
+        .bolv-table th,.bolv-table td { border:1px solid #111; padding:4px 5px; text-align:left; vertical-align:middle; }
+        .bolv-table th { width:52px; font-weight:700; }
+        .big-num { font-size:17px; font-weight:700; text-align:center; }
+        .bolv-main-grid { display:grid; grid-template-columns: 1fr 260px; gap:8px; align-items:start; }
+        .yakuotao-frame { display:flex; flex-direction:column; align-items:center; justify-content:flex-start; }
+        .yakuotao-frame--single { height:205px; margin-top:8px; }
+        .yakuotao-frame-width { flex:0 0 auto; margin-bottom:3px; font-size:13px; line-height:1.2; text-align:center; }
+        .yakuotao-frame-visual { display:inline-flex; align-items:center; justify-content:center; gap:6px; min-width:0; }
+        .yakuotao-frame-svg { display:block; width:auto; height:auto; overflow:visible; }
+        .yakuotao-frame--single .yakuotao-frame-svg { max-width:205px; max-height:175px; }
+        .yakuotao-frame-svg path,.yakuotao-frame-svg line { fill:none; stroke:#4778d5; stroke-width:7; vector-effect:non-scaling-stroke; stroke-linecap:square; stroke-linejoin:miter; }
+        .yakuotao-frame-height { flex:0 0 auto; writing-mode:vertical-rl; white-space:nowrap; font-size:13px; line-height:1.2; }
+        .bolv-top-red { position:absolute; right:20px; top:12px; color:#c94d4d; font-size:13px; line-height:1.2; }
+        .bolv-sign { display:flex; justify-content:space-between; margin-top:18px; font-size:15px; }
+        </style>
+    `;
+    const win = window.open("", "_blank");
+    win.document.write("<html><head><title>打印单据</title>" + css + "</head><body>" + html + "</body></html>");
+    win.document.close();
+    win.focus();
+    setTimeout(() => win.print(), 300);
+}
+</script>
+
+<style>
+.bolv-doc {
+    width: 760px;
+    min-height: 512px;
+    box-sizing: border-box;
+    background: #fff;
+    color: #000;
+    padding: 30px 34px;
+    position: relative;
+    font-family: "SimSun", "Microsoft YaHei", serif;
+}
+
+.production-doc {
+    min-height: 512px;
+}
+
+.receipt-doc {
+    min-height: 430px;
+}
+
+.bolv-title {
+    text-align: center;
+    font-size: 21px;
+    font-weight: 700;
+    margin: 2px 0 8px;
+    letter-spacing: 0;
+}
+
+.bolv-meta,
+.bolv-head-line {
+    display: flex;
+    justify-content: space-between;
+    font-size: 15px;
+    font-weight: 700;
+    margin: 5px 0;
+}
+
+.bolv-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+}
+
+.bolv-table th,
+.bolv-table td {
+    border: 1px solid #111;
+    padding: 4px 5px;
+    text-align: left;
+    vertical-align: middle;
+}
+
+.bolv-table th {
+    width: 52px;
+    font-weight: 700;
+}
+
+.bolv-table.compact th,
+.bolv-table.compact td {
+    padding: 3px 5px;
+}
+
+.big-num {
+    font-size: 17px;
+    font-weight: 700;
+    text-align: center;
+}
+
+.bolv-sign {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 18px;
+    font-size: 15px;
+}
+
+.bolv-top-red {
+    position: absolute;
+    right: 20px;
+    top: 12px;
+    color: #c94d4d;
+    font-size: 13px;
+    line-height: 1.2;
+}
+
+.bolv-main-grid {
+    display: grid;
+    grid-template-columns: 1fr 260px;
+    gap: 8px;
+    align-items: start;
+}
+
+.right-table {
+    margin-bottom: 10px;
+}
+
+</style>
+{% endblock %}

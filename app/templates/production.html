@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}生产排单 - 铝铝顺{% endblock %}
+{% block content %}
+<div class="page-head">
+    <div>
+        <h1>生产排单</h1>
+        <p>集中查看垭口套订单并打开生产单。</p>
+    </div>
+    <a class="btn" href="/prints">单据打印</a>
+</div>
+
+<section class="panel">
+    {% if orders %}
+    <table class="data-table">
+        <thead>
+            <tr>
+                <th class="w-order">订单号</th>
+                <th>客户</th>
+                <th>型材</th>
+                <th class="w-size">尺寸</th>
+                <th class="w-num">数量</th>
+                <th class="w-action">操作</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for o in orders %}
+            <tr>
+                <td><a href="/orders/{{ o.id }}">{{ o.order_no }}</a></td>
+                <td>{{ o.customer_name or '-' }}</td>
+                <td>{{ o.material_name or '-' }} {{ o.material_color or '' }}</td>
+                <td>{{ o.width_mm }} × {{ o.height_mm }} × {{ o.wall_thickness_mm }} mm</td>
+                <td>{{ o.quantity }}</td>
+                <td>
+                    <a href="/orders/{{ o.id }}/print/production" target="_blank">生产单</a>
+                    <span class="sep">|</span>
+                    <a href="/orders/{{ o.id }}">详情</a>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <div class="empty">暂无待生产订单。</div>
+    {% endif %}
+</section>
+{% endblock %}

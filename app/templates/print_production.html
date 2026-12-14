@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <title>生产单 - {{ order.order_no }}</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body class="print-body">
+    <div class="print-sheet production">
+        <div class="print-head">
+            <h1>铝铝顺生产单</h1>
+            <p>订单号：{{ order.order_no }}</p>
+        </div>
+
+        <table class="print-table big">
+            <tr><th>客户</th><td>{{ order.customer_name or '' }}</td><th>电话</th><td>{{ order.customer_phone or '' }}</td></tr>
+            <tr><th>产品类型</th><td>{{ order.product_type }}</td><th>状态</th><td>{{ order.status }}</td></tr>
+            <tr><th>型材</th><td>{{ order.material_name or '' }}</td><th>颜色</th><td>{{ order.material_color or '' }}</td></tr>
+            <tr><th>宽度</th><td>{{ order.width_mm }} mm</td><th>高度</th><td>{{ order.height_mm }} mm</td></tr>
+            <tr><th>墙厚</th><td>{{ order.wall_thickness_mm }} mm</td><th>数量</th><td>{{ order.quantity }}</td></tr>
+            <tr><th>单套长度</th><td>{{ "%.3f"|format(order.unit_length_m) }} 米</td><th>总米数</th><td>{{ "%.3f"|format(order.total_length_m) }} 米</td></tr>
+        </table>
+
+        <div class="production-box">
+            <h2>生产备注</h2>
+            <p>{{ order.production_note or '无' }}</p>
+        </div>
+
+        <div class="production-box">
+            <h2>加工核对</h2>
+            <div class="check-grid">
+                <span>□ 尺寸已核对</span>
+                <span>□ 型材已核对</span>
+                <span>□ 颜色已核对</span>
+                <span>□ 数量已核对</span>
+                <span>□ 加工完成</span>
+                <span>□ 包装完成</span>
+            </div>
+        </div>
+
+        <div class="print-foot">
+            <span>下单时间：{{ order.created_at }}</span>
+            <span>生产签字：____________</span>
+        </div>
+
+        <div class="print-actions">
+            <button onclick="window.print()">打印</button>
+        </div>
+    </div>
+</body>
+</html>

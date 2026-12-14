@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block title %}订单详情 - 铝铝顺{% endblock %}
+{% block content %}
+<div class="page-head">
+    <div>
+        <h1>订单详情</h1>
+        <p>{{ order.order_no }}</p>
+    </div>
+    <div class="head-actions">
+        <a class="btn" href="/orders">返回</a>
+        <a class="btn primary" href="/orders/{{ order.id }}/issue">打开单据</a>
+        <form method="post" action="/orders/{{ order.id }}/delete" onsubmit="return confirm('确定删除这张订单吗？删除后不可恢复。');">
+            <button class="danger" type="submit">删除订单</button>
+        </form>
+    </div>
+</div>
+
+<section class="detail-layout">
+    <div class="panel">
+        <h2>客户信息</h2>
+        <table class="info-table">
+            <tr><th>客户姓名</th><td>{{ order.customer_name or '-' }}</td></tr>
+            <tr><th>联系电话</th><td>{{ order.customer_phone or '-' }}</td></tr>
+            <tr><th>地址</th><td>{{ order.customer_address or '-' }}</td></tr>
+            <tr><th>交货时间</th><td>{{ order.delivery_date or '-' }}</td></tr>
+        </table>
+    </div>
+
+    <div class="panel">
+        <h2>产品信息</h2>
+        <table class="info-table">
+            <tr><th>产品类型</th><td>{{ order.product_type }}</td></tr>
+            <tr><th>看面</th><td>{{ order.face_view_mm }}看面</td></tr>
+            <tr><th>包套方式</th><td>{{ order.package_type }}</td></tr>
+            <tr><th>型材编号</th><td>{{ order.material_code or '-' }}</td></tr>
+            <tr><th>型材</th><td>{{ order.material_name or '-' }} {{ order.material_color or '' }}</td></tr>
+            <tr><th>大面宽</th><td>{{ order.matched_main_width_mm }} mm</td></tr>
+        </table>
+    </div>
+
+    <div class="panel">
+        <h2>尺寸信息</h2>
+        <table class="info-table">
+            <tr><th>尺寸类型</th><td>{{ order.dimension_type }}</td></tr>
+            <tr><th>宽度</th><td>{{ order.width_mm }} mm</td></tr>
+            <tr><th>高度</th><td>{{ order.height_mm }} mm</td></tr>
+            <tr><th>墙厚</th><td>{{ order.wall_thickness_mm }} mm</td></tr>
+            <tr><th>数量</th><td>{{ order.quantity }} 套</td></tr>
+            <tr><th>单套长度</th><td>{{ "%.3f"|format(order.unit_length_m) }} 米</td></tr>
+            <tr><th>总米数</th><td>{{ "%.3f"|format(order.total_length_m) }} 米</td></tr>
+        </table>
+    </div>
+
+    <div class="panel">
+        <h2>金额信息</h2>
+        <table class="info-table">
+            <tr><th>本单单价</th><td>¥{{ "%.2f"|format(order.unit_price_snapshot or 0) }} / 米</td></tr>
+            <tr><th>材料费</th><td>¥{{ "%.2f"|format(order.material_amount) }}</td></tr>
+            <tr class="total-line"><th>总价</th><td>¥{{ "%.2f"|format(order.total_amount) }}</td></tr>
+        </table>
+    </div>
+
+    <div class="panel full-panel">
+        <h2>备注与时间</h2>
+        <table class="info-table">
+            <tr><th>客户备注</th><td>{{ order.customer_note or '无' }}</td></tr>
+            <tr><th>生产备注</th><td>{{ order.production_note or '无' }}</td></tr>
+            <tr><th>创建时间</th><td>{{ order.created_at }}</td></tr>
+            <tr><th>更新时间</th><td>{{ order.updated_at }}</td></tr>
+        </table>
+    </div>
+</section>
+{% endblock %}

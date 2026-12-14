@@ -1,0 +1,41 @@
+{% macro yakuotao_frame(product_type, width_mm, height_mm, variant='single') -%}
+{% set needs_width = product_type in ['三边垭口套', '四边垭口套'] %}
+{% set is_single_side = product_type == '单边垭口套' %}
+{% set is_double_side = product_type == '双边垭口套' %}
+{% set frame_h = (height_mm or 1)|int %}
+{% if frame_h <= 0 %}{% set frame_h = 1 %}{% endif %}
+{% set frame_w = (width_mm or 0)|int %}
+{% if not needs_width or frame_w <= 0 %}
+    {% set frame_w = (frame_h * 0.42)|round(0, 'ceil')|int %}
+{% endif %}
+{% if frame_w <= 0 %}{% set frame_w = 1 %}{% endif %}
+{% set pad_x = (frame_w * 0.04)|round(0, 'ceil')|int %}
+{% set pad_y = (frame_h * 0.04)|round(0, 'ceil')|int %}
+<div class="yakuotao-frame yakuotao-frame--{{ variant }}">
+    <div class="yakuotao-frame-width">
+        {% if needs_width %}宽 {{ width_mm }}{% else %}{{ '单边' if is_single_side else '双边' }}{% endif %}
+    </div>
+    <div class="yakuotao-frame-visual">
+        <svg
+            width="{{ frame_w + pad_x * 2 }}"
+            height="{{ frame_h + pad_y * 2 }}"
+            viewBox="-{{ pad_x }} -{{ pad_y }} {{ frame_w + pad_x * 2 }} {{ frame_h + pad_y * 2 }}"
+            preserveAspectRatio="xMidYMid meet"
+            class="yakuotao-frame-svg"
+            aria-label="垭口套比例图"
+        >
+            {% if is_single_side %}
+            <line x1="0" y1="0" x2="0" y2="{{ frame_h }}" />
+            {% elif is_double_side %}
+            <line x1="0" y1="0" x2="0" y2="{{ frame_h }}" />
+            <line x1="{{ frame_w }}" y1="0" x2="{{ frame_w }}" y2="{{ frame_h }}" />
+            {% elif product_type == '四边垭口套' %}
+            <path d="M0 0 L{{ frame_w }} 0 L{{ frame_w }} {{ frame_h }} L0 {{ frame_h }} Z" />
+            {% else %}
+            <path d="M0 {{ frame_h }} L0 0 L{{ frame_w }} 0 L{{ frame_w }} {{ frame_h }}" />
+            {% endif %}
+        </svg>
+        <div class="yakuotao-frame-height">{{ '高' if needs_width else '长' }} {{ height_mm }}</div>
+    </div>
+</div>
+{%- endmacro %}

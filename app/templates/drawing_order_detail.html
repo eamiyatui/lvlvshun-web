@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+{% block title %}图纸详情 - 铝铝顺{% endblock %}
+{% block content %}
+<div class="page-head">
+    <div>
+        <h1>图纸详情</h1>
+        <p>{{ order.date_label }}{% if order.display_order_no %} / {{ order.display_order_no }}{% endif %}</p>
+    </div>
+    <div class="head-actions">
+        <a class="btn" href="/drawing-orders">返回雕刻记录</a>
+        <a class="btn primary" href="/drawing-orders/{{ order.id }}/image" target="_blank">打开图片</a>
+        <a class="btn primary" href="/drawing-prints/batch?item=drawing:{{ order.id }}" target="_blank">单独打印</a>
+        <a class="btn" href="/drawing-orders/{{ order.id }}/glass" target="_blank">玻璃尺寸</a>
+        <a class="btn" href="/drawing-tool">新建雕刻单</a>
+    </div>
+</div>
+
+<section class="detail-layout drawing-detail-layout">
+    <div class="panel">
+        <div class="panel-title">
+            <h2>出单图片</h2>
+        </div>
+        <div class="drawing-image-view">
+            <img src="/drawing-orders/{{ order.id }}/image" alt="{{ order.order_no }}">
+        </div>
+    </div>
+
+    <div class="panel">
+        <div class="panel-title">
+            <h2>记录信息</h2>
+        </div>
+        <table class="detail-table">
+            <tr><th>单号</th><td>{{ order.display_order_no or "" }}</td></tr>
+            <tr><th>客户 / 店铺</th><td>{{ order.shop_name or '-' }}</td></tr>
+            <tr><th>型材</th><td>{{ order.material_summary or '-' }}</td></tr>
+            <tr><th>颜色</th><td>{{ order.color_summary or '-' }}</td></tr>
+            <tr><th>数量</th><td>{{ order.quantity_summary or '-' }}</td></tr>
+            <tr><th>金额</th><td>¥{{ "%.0f"|format(order.total_amount or 0) }}</td></tr>
+            <tr><th>创建人</th><td>{{ order.created_by or '-' }}</td></tr>
+            <tr><th>创建时间</th><td>{{ order.created_at }}</td></tr>
+            {% if order.global_remark %}
+            <tr><th>备注</th><td>{{ order.global_remark }}</td></tr>
+            {% endif %}
+            {% if order.red_remark %}
+            <tr><th>红字备注</th><td>{{ order.red_remark }}</td></tr>
+            {% endif %}
+        </table>
+
+        <div class="form-section-title">金额明细</div>
+        <div class="quote-box">
+            {% for line in price_detail %}
+            <div>{{ line }}</div>
+            {% endfor %}
+        </div>
+
+        <div class="form-section-title">板件数据</div>
+        {% if drawing.boards %}
+        <table class="data-table compact-table">
+            <thead>
+                <tr>
+                    <th>类型</th>
+                    <th>单号</th>
+                    <th>尺寸</th>
+                    <th>内缩</th>
+                    <th>上下距</th>
+                    <th>锁孔</th>
+                    <th>格条</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for b in drawing.boards %}
+                <tr>
+                    <td>{{ b.type or b.kind }}</td>
+                    <td>{{ b.boardNo or '-' }}</td>
+                    <td>
+                        {% if b.kind == 'gridArc' or b.kind == 'profileArc' %}
+                        弧宽{{ b.width }} / 弧高{{ b.rise }} / 留长{{ b.sideLeave or 0 }}
+                        {% elif b.type == 'horn' %}
+                        {{ b.width }} × 玻璃高{{ b.height }} / 次高{{ b.hornSubHeight }}
+                        {% else %}
+                        {{ b.width }} × {{ b.height }}
+                        {% endif %}
+                    </td>
+                    <td>{{ b.inset }}</td>
+                    <td>
+                        {% if b.type == 'horn' %}
+                        上距{{ b.topGap }} / 脚宽{{ b.hornFoot or 0 }}
+                        {% else %}
+                        {{ b.topGap }} / {{ b.bottomGap }}
+                        {% endif %}
+                    </td>
+                    <td>{{ '有' if b.hasLock else '无' }}</td>
+                    <td>{{ '有' if b.hasGridBars else '无' }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <div class="empty">没有板件数据。</div>
+        {% endif %}
+    </div>
+</section>
+{% endblock %}

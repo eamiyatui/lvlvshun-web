@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block title %}客户档案 - 铝铝顺{% endblock %}
+{% block content %}
+<div class="page-head">
+    <div>
+        <h1>客户档案</h1>
+        <p>客户默认只保存姓名即可，电话、地址、备注可在编辑中补充。</p>
+    </div>
+    <a class="btn primary" href="/customers/new">新增客户</a>
+</div>
+
+<section class="panel">
+    <form class="toolbar" method="get" action="/customers">
+        <input name="q" value="{{ q }}" placeholder="输入客户姓名搜索">
+        {% if show_inactive %}<input type="hidden" name="show_inactive" value="1">{% endif %}
+        <button type="submit">查询</button>
+        <a class="btn" href="{{ '/customers?show_inactive=1' if show_inactive else '/customers' }}">重置</a>
+        <a class="btn" href="{{ '/customers' if show_inactive else '/customers?show_inactive=1' }}">
+            {{ '查看使用中' if show_inactive else '查看已停用' }}
+        </a>
+    </form>
+
+    {% if customers %}
+    <table class="data-table">
+        <thead>
+            <tr>
+                <th>客户姓名</th>
+                <th class="w-status">雕刻价格</th>
+                <th class="w-status">历史订单</th>
+                <th class="w-time">建档时间</th>
+                <th class="w-action-wide">操作</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for c in customers %}
+            <tr>
+                <td class="main-name">{{ c.name }}</td>
+                <td>
+                    {% if c.is_special_drawing_customer %}
+                    <span class="status warn">特价</span>
+                    {% else %}
+                    <span class="status">默认</span>
+                    {% endif %}
+                </td>
+                <td>{{ c.order_count + c.drawing_order_count }}</td>
+                <td>{{ c.created_at }}</td>
+                <td class="row-actions">
+                    <a href="/customers/{{ c.id }}/edit">编辑资料</a>
+                    {% if c.is_active %}
+                        <form method="post" action="/customers/{{ c.id }}/archive" style="display:inline" onsubmit="return confirm('停用后不会影响历史订单，确定停用吗？');">
+                            <button type="submit" class="link-danger">停用</button>
+                        </form>
+                        <form method="post" action="/customers/{{ c.id }}/delete" style="display:inline" onsubmit="return confirm('删除客户后，历史订单会转入“已删除顾客”，订单和图纸不会删除。确定继续吗？');">
+                            <button type="submit" class="link-danger">删除</button>
+                        </form>
+                    {% else %}
+                        <form method="post" action="/customers/{{ c.id }}/restore" style="display:inline">
+                            <button type="submit" class="link-button">恢复</button>
+                        </form>
+                        <form method="post" action="/customers/{{ c.id }}/delete" style="display:inline" onsubmit="return confirm('删除客户后，历史订单会转入“已删除顾客”，订单和图纸不会删除。确定继续吗？');">
+                            <button type="submit" class="link-danger">删除</button>
+                        </form>
+                    {% endif %}
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <div class="empty">暂无客户，先新增一个客户。</div>
+    {% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,705 @@
+{% extends "base.html" %}
+{% block title %}AI分析 - 铝铝顺{% endblock %}
+{% block extra_head %}
+<script>document.documentElement.classList.add("ai-preload");</script>
+<link rel="stylesheet" href="/static/ai_dashboard.css?v=2026080702">
+{% endblock %}
+
+{% block content %}
+<div class="dash-page">
+    <div class="ai-boot-screen" id="aiBootScreen" aria-live="polite">
+        <div class="ai-boot-core">
+            <div class="ai-boot-ring-wrap">
+                <svg class="ai-boot-ring" viewBox="0 0 120 120" aria-hidden="true">
+                    <circle class="ai-boot-track" cx="60" cy="60" r="48"></circle>
+                    <circle class="ai-boot-progress" cx="60" cy="60" r="48" pathLength="100"></circle>
+                </svg>
+                <b id="aiBootPercent">0%</b>
+            </div>
+            <div class="ai-boot-copy">
+                <span>铝铝顺智能分析</span>
+                <strong id="aiBootTitle">正在汇总订单数据</strong>
+                <p id="aiBootText">读取垭口套与雕弯业务记录</p>
+            </div>
+            <div class="ai-boot-stages" aria-hidden="true">
+                <i class="active"></i><i></i><i></i>
+            </div>
+        </div>
+    </div>
+
+    <div class="ai-dashboard-content" id="aiDashboardContent">
+    <div class="dash-head">
+        <div>
+            <h1>AI分析</h1>
+            <p>从订单、客户、材料和工艺结构中提取经营信号。</p>
+        </div>
+        <div class="dash-head-actions">
+            <a class="dash-new-btn ghost" href="/drawing-tool">雕刻与弯圆</a>
+            <a class="dash-new-btn" href="/orders/new">新建订单</a>
+        </div>
+    </div>
+
+    <div class="dash-switcher" aria-label="AI分析切换">
+        <button type="button" class="dash-switch-arrow" data-dash-step="-1">‹</button>
+        <div class="dash-switch-tabs">
+            <button type="button" class="active" data-dash-target="business">垭口套分析</button>
+            <button type="button" data-dash-target="drawing">雕弯分析</button>
+        </div>
+        <button type="button" class="dash-switch-arrow" data-dash-step="1">›</button>
+    </div>
+
+    <div class="dash-loading-mask" id="dashLoadingMask" aria-hidden="true">
+        <div class="dash-loading-ring"></div>
+        <span>正在切换分析视图</span>
+    </div>
+
+    <div class="dash-panel active" data-dash-panel="business">
+    <section class="dash-hero">
+        <div>
+            <div class="dash-hero-title">智能经营看板</div>
+            <div class="dash-hero-sub">自动整理订单结构、型材热度、客户排行和规格偏好。</div>
+        </div>
+        <div class="dash-hero-metrics">
+            <div><b>{{ main_pool.count }}</b><span>订单</span></div>
+            <div><b>{{ "%.1f"|format(main_pool.meters) }}</b><span>米数</span></div>
+            <div><b>¥{{ "%.0f"|format(main_pool.amount) }}</b><span>金额</span></div>
+            <div><b>¥{{ "%.1f"|format(avg_meter_price) }}</b><span>米价</span></div>
+        </div>
+    </section>
+
+    <div class="dash-top-grid">
+        <section class="dash-card">
+            <div class="dash-card-head">
+                <div>
+                    <h2>型材热度</h2>
+                    <p>{{ material_summary }}</p>
+                </div>
+                <span>规格</span>
+            </div>
+
+            <div class="dash-chart-layout">
+                <div class="dash-ring-box">
+                    <svg class="dash-ring" viewBox="0 0 100 100">
+                        <circle class="dash-ring-bg" cx="50" cy="50" r="38"></circle>
+                        {% for r in top_materials %}
+                        <circle class="dash-ring-seg"
+                                cx="50" cy="50" r="38"
+                                pathLength="100"
+                                stroke="{{ r.color }}"
+                                stroke-dasharray="{{ r.percent }} {{ 100 - r.percent }}"
+                                stroke-dashoffset="-{{ r.offset }}"></circle>
+                        {% endfor %}
+                    </svg>
+                    <div class="dash-ring-center">
+                        <b>{{ main_pool.count }}</b>
+                        <span>订单</span>
+                    </div>
+                </div>
+
+                <div class="dash-rank-list">
+                    {% if top_materials %}
+                        {% for r in top_materials %}
+                        <div class="dash-rank-item">
+                            <div class="dash-rank-top">
+                                <div class="dash-rank-name">
+                                    <i style="background: {{ r.color }}"></i>
+                                    <strong>{{ r.label }}</strong>
+                                </div>
+                                <b>{{ r.percent }}%</b>
+                            </div>
+                            <div class="dash-progress"><span style="width: {{ r.percent }}%; background: {{ r.color }}"></span></div>
+                            <div class="dash-rank-sub">{{ r.count }} 单 ｜ {{ "%.1f"|format(r.meters) }} 米 ｜ ¥{{ "%.0f"|format(r.amount) }}</div>
+                        </div>
+                        {% endfor %}
+                    {% else %}
+                        <div class="dash-empty">暂无型材数据</div>
+                    {% endif %}
+                </div>
+            </div>
+        </section>
+
+        <section class="dash-card">
+            <div class="dash-card-head">
+                <div>
+                    <h2>客户排行</h2>
+                    <p>{{ customer_summary }}</p>
+                </div>
+                <span>客户</span>
+            </div>
+
+            <div class="dash-chart-layout">
+                <div class="dash-ring-box">
+                    <svg class="dash-ring" viewBox="0 0 100 100">
+                        <circle class="dash-ring-bg" cx="50" cy="50" r="38"></circle>
+                        {% for r in top_customers %}
+                        <circle class="dash-ring-seg"
+                                cx="50" cy="50" r="38"
+                                pathLength="100"
+                                stroke="{{ r.color }}"
+                                stroke-dasharray="{{ r.percent }} {{ 100 - r.percent }}"
+                                stroke-dashoffset="-{{ r.offset }}"></circle>
+                        {% endfor %}
+                    </svg>
+                    <div class="dash-ring-center">
+                        <b>{{ main_pool.count }}</b>
+                        <span>订单</span>
+                    </div>
+                </div>
+
+                <div class="dash-rank-list">
+                    {% if top_customers %}
+                        {% for r in top_customers %}
+                        <div class="dash-rank-item">
+                            <div class="dash-rank-top">
+                                <div class="dash-rank-name">
+                                    <i style="background: {{ r.color }}"></i>
+                                    <strong>{{ r.name }}</strong>
+                                </div>
+                                <b>{{ r.percent }}%</b>
+                            </div>
+                            <div class="dash-progress"><span style="width: {{ r.percent }}%; background: {{ r.color }}"></span></div>
+                            <div class="dash-rank-sub">{{ r.count }} 单 ｜ {{ "%.1f"|format(r.meters) }} 米 ｜ ¥{{ "%.0f"|format(r.amount) }}</div>
+                        </div>
+                        {% endfor %}
+                    {% else %}
+                        <div class="dash-empty">暂无客户数据</div>
+                    {% endif %}
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <div class="dash-spec-grid">
+        <section class="dash-card dash-small-card">
+            <h2>看面分布</h2>
+            <p>{{ face_summary }}</p>
+            {% for r in top_faces %}
+            <div class="dash-bar-row">
+                <label>{{ r.name }}</label>
+                <div class="dash-bar"><span style="width: {{ r.percent }}%; background: {{ r.color }}"></span></div>
+                <b>{{ r.count }}单</b>
+            </div>
+            {% else %}
+            <div class="dash-empty">暂无看面数据</div>
+            {% endfor %}
+        </section>
+
+        <section class="dash-card dash-small-card">
+            <h2>面宽分布</h2>
+            <p>{{ width_summary }}</p>
+            {% for r in top_widths %}
+            <div class="dash-bar-row">
+                <label>{{ r.name }}</label>
+                <div class="dash-bar"><span style="width: {{ r.percent }}%; background: {{ r.color }}"></span></div>
+                <b>{{ r.count }}单</b>
+            </div>
+            {% else %}
+            <div class="dash-empty">暂无面宽数据</div>
+            {% endfor %}
+        </section>
+
+        <section class="dash-card dash-small-card">
+            <h2>墙厚分布</h2>
+            <p>用于判断常见墙体规格。</p>
+            {% for r in wall_ranges %}
+            <div class="dash-bar-row">
+                <label>{{ r.name }}</label>
+                <div class="dash-bar"><span style="width: {{ r.percent }}%; background: {{ r.color }}"></span></div>
+                <b>{{ r.count }}单</b>
+            </div>
+            {% else %}
+            <div class="dash-empty">暂无墙厚数据</div>
+            {% endfor %}
+        </section>
+    </div>
+
+    <section class="dash-card">
+        <div class="dash-card-head">
+            <div>
+                <h2>经营建议</h2>
+                <p>根据订单结构自动生成的经营参考。</p>
+            </div>
+            <span>建议</span>
+        </div>
+
+        <div class="dash-insight-grid">
+            {% for item in insights %}
+            <div class="dash-insight {{ item.level }}">
+                <h3>{{ item.title }}</h3>
+                <p>{{ item.text }}</p>
+            </div>
+            {% else %}
+            <div class="dash-empty">暂无经营建议</div>
+            {% endfor %}
+        </div>
+    </section>
+
+    <div class="dash-bottom-grid">
+        <section class="dash-card">
+            <h2>产品类型统计</h2>
+            <table class="dash-table">
+                <thead>
+                    <tr>
+                        <th>产品类型</th>
+                        <th>数量</th>
+                        <th>米数</th>
+                        <th>金额</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for r in top_products %}
+                    <tr>
+                        <td>{{ r.name }}</td>
+                        <td>{{ r.count }}</td>
+                        <td>{{ "%.1f"|format(r.meters) }}</td>
+                        <td>¥{{ "%.0f"|format(r.amount) }}</td>
+                    </tr>
+                    {% else %}
+                    <tr><td colspan="4">暂无产品数据</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </section>
+
+        <section class="dash-card">
+            <h2>经营指标</h2>
+            <table class="dash-info">
+                <tr><th>最近7天</th><td>{{ recent_7.count }} 单 ｜ {{ "%.1f"|format(recent_7.meters) }} 米 ｜ ¥{{ "%.0f"|format(recent_7.amount) }}</td></tr>
+                <tr><th>最近30天</th><td>{{ recent_30.count }} 单 ｜ {{ "%.1f"|format(recent_30.meters) }} 米 ｜ ¥{{ "%.0f"|format(recent_30.amount) }}</td></tr>
+                <tr><th>全部订单</th><td>{{ all_valid.count }} 单 ｜ {{ "%.1f"|format(all_valid.meters) }} 米 ｜ ¥{{ "%.0f"|format(all_valid.amount) }}</td></tr>
+                <tr><th>临近交货</th><td>{{ delivery.due_3_count or 0 }} 单</td></tr>
+                <tr><th>超期订单</th><td>{{ delivery.overdue_count or 0 }} 单</td></tr>
+            </table>
+        </section>
+    </div>
+
+    <section class="dash-card">
+        <div class="dash-card-head">
+            <div>
+                <h2>最近订单</h2>
+                <p>最近录入的订单记录。</p>
+            </div>
+            <a href="/orders">查看全部</a>
+        </div>
+
+        <table class="dash-table">
+            <thead>
+                <tr>
+                    <th>订单号</th>
+                    <th>客户</th>
+                    <th>产品</th>
+                    <th>型材</th>
+                    <th>尺寸</th>
+                    <th>金额</th>
+                    <th>交货</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for o in latest_orders %}
+                <tr>
+                    <td><a href="/orders/{{ o.id }}/issue">{{ o.order_no }}</a></td>
+                    <td>{{ o.customer_name or '-' }}</td>
+                    <td>{{ o.product_type }}</td>
+                    <td>{{ o.material_code or '' }} {{ o.material_name or '' }}</td>
+                    <td>{{ o.width_mm }} × {{ o.height_mm }} × {{ o.wall_thickness_mm }} mm</td>
+                    <td>¥{{ "%.0f"|format(o.total_amount) }}</td>
+                    <td>{{ o.delivery_date or '-' }}</td>
+                </tr>
+                {% else %}
+                <tr><td colspan="7">暂无最近订单</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </section>
+    </div>
+
+    <div class="dash-panel" data-dash-panel="drawing">
+        <section class="dash-hero dash-hero-drawing">
+            <div>
+                <div class="dash-hero-title">雕刻与弯圆智能看板</div>
+                <div class="dash-hero-sub">聚焦颜色、客户、型材、板型和配套率，辅助判断接单与排产方向。</div>
+            </div>
+            <div class="dash-hero-metrics">
+                <div><b>{{ drawing_pool.count }}</b><span>雕弯单</span></div>
+                <div><b>{{ drawing_pool.quantity }}</b><span>件数</span></div>
+                <div><b>¥{{ "%.0f"|format(drawing_pool.amount) }}</b><span>金额</span></div>
+                <div><b>{{ drawing_complexity_score }}</b><span>复杂度</span></div>
+            </div>
+        </section>
+
+        <div class="dash-top-grid">
+            <section class="dash-card">
+                <div class="dash-card-head">
+                    <div>
+                        <h2>颜色趋势</h2>
+                        <p>{{ drawing_color_summary }}</p>
+                    </div>
+                    <span>颜色</span>
+                </div>
+
+                <div class="dash-chart-layout">
+                    <div class="dash-ring-box">
+                        <svg class="dash-ring" viewBox="0 0 100 100">
+                            <circle class="dash-ring-bg" cx="50" cy="50" r="38"></circle>
+                            {% for r in drawing_colors %}
+                            <circle class="dash-ring-seg"
+                                    cx="50" cy="50" r="38"
+                                    pathLength="100"
+                                    stroke="{{ r.color }}"
+                                    stroke-dasharray="{{ r.percent }} {{ 100 - r.percent }}"
+                                    stroke-dashoffset="-{{ r.offset }}"></circle>
+                            {% endfor %}
+                        </svg>
+                        <div class="dash-ring-center">
+                            <b>{{ drawing_pool.quantity }}</b>
+                            <span>件数</span>
+                        </div>
+                    </div>
+
+                    <div class="dash-rank-list">
+                        {% if drawing_colors %}
+                            {% for r in drawing_colors %}
+                            <div class="dash-rank-item">
+                                <div class="dash-rank-top">
+                                    <div class="dash-rank-name">
+                                        <i style="background: {{ r.color }}"></i>
+                                        <strong>{{ r.name }}</strong>
+                                    </div>
+                                    <b>{{ r.percent }}%</b>
+                                </div>
+                                <div class="dash-progress"><span style="width: {{ r.percent }}%; background: {{ r.color }}"></span></div>
+                                <div class="dash-rank-sub">{{ r.count }} 件 ｜ ¥{{ "%.0f"|format(r.amount) }}</div>
+                            </div>
+                            {% endfor %}
+                        {% else %}
+                            <div class="dash-empty">暂无颜色数据</div>
+                        {% endif %}
+                    </div>
+                </div>
+            </section>
+
+            <section class="dash-card">
+                <div class="dash-card-head">
+                    <div>
+                        <h2>客户贡献</h2>
+                        <p>{{ drawing_customer_summary }}</p>
+                    </div>
+                    <span>客户</span>
+                </div>
+
+                <div class="dash-chart-layout">
+                    <div class="dash-ring-box">
+                        <svg class="dash-ring" viewBox="0 0 100 100">
+                            <circle class="dash-ring-bg" cx="50" cy="50" r="38"></circle>
+                            {% for r in drawing_customers %}
+                            <circle class="dash-ring-seg"
+                                    cx="50" cy="50" r="38"
+                                    pathLength="100"
+                                    stroke="{{ r.color }}"
+                                    stroke-dasharray="{{ r.percent }} {{ 100 - r.percent }}"
+                                    stroke-dashoffset="-{{ r.offset }}"></circle>
+                            {% endfor %}
+                        </svg>
+                        <div class="dash-ring-center">
+                            <b>{{ drawing_pool.count }}</b>
+                            <span>订单</span>
+                        </div>
+                    </div>
+
+                    <div class="dash-rank-list">
+                        {% if drawing_customers %}
+                            {% for r in drawing_customers %}
+                            <div class="dash-rank-item">
+                                <div class="dash-rank-top">
+                                    <div class="dash-rank-name">
+                                        <i style="background: {{ r.color }}"></i>
+                                        <strong>{{ r.name }}</strong>
+                                    </div>
+                                    <b>{{ r.percent }}%</b>
+                                </div>
+                                <div class="dash-progress"><span style="width: {{ r.percent }}%; background: {{ r.color }}"></span></div>
+                                <div class="dash-rank-sub">{{ r.count }} 单 ｜ ¥{{ "%.0f"|format(r.amount) }}</div>
+                            </div>
+                            {% endfor %}
+                        {% else %}
+                            <div class="dash-empty">暂无客户数据</div>
+                        {% endif %}
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <div class="dash-spec-grid">
+            <section class="dash-card dash-small-card">
+                <h2>工艺板型</h2>
+                <p>{{ drawing_shape_summary }}</p>
+                {% for r in drawing_shapes %}
+                <div class="dash-bar-row">
+                    <label>{{ r.name }}</label>
+                    <div class="dash-bar"><span style="width: {{ r.percent }}%; background: {{ r.color }}"></span></div>
+                    <b>{{ r.count }}件</b>
+                </div>
+                {% else %}
+                <div class="dash-empty">暂无板型数据</div>
+                {% endfor %}
+            </section>
+
+            <section class="dash-card dash-small-card">
+                <h2>型材结构</h2>
+                <p>判断板材、格条、外框和固定件占比。</p>
+                {% for r in drawing_kinds %}
+                <div class="dash-bar-row">
+                    <label>{{ r.name }}</label>
+                    <div class="dash-bar"><span style="width: {{ r.percent }}%; background: {{ r.color }}"></span></div>
+                    <b>{{ r.count }}件</b>
+                </div>
+                {% else %}
+                <div class="dash-empty">暂无型材结构数据</div>
+                {% endfor %}
+            </section>
+
+            <section class="dash-card dash-small-card">
+                <h2>工艺指标</h2>
+                <p>用于判断雕弯订单的复杂程度和配套空间。</p>
+                <div class="dash-score-row"><label>格条配套率</label><b>{{ drawing_grid_rate }}%</b></div>
+                <div class="dash-score-row"><label>锁孔占比</label><b>{{ drawing_lock_rate }}%</b></div>
+                <div class="dash-score-row"><label>组装占比</label><b>{{ drawing_assembly_rate }}%</b></div>
+                <div class="dash-score-row"><label>平均尺寸</label><b>{{ "%.0f"|format(avg_drawing_width) }}×{{ "%.0f"|format(avg_drawing_height) }}</b></div>
+            </section>
+        </div>
+
+        <section class="dash-card">
+            <div class="dash-card-head">
+                <div>
+                    <h2>雕弯经营建议</h2>
+                    <p>根据颜色、客户、工艺复杂度和配套率生成的运营提示。</p>
+                </div>
+                <span>诊断</span>
+            </div>
+
+            <div class="dash-insight-grid">
+                {% for item in drawing_insights %}
+                <div class="dash-insight {{ item.level }}">
+                    <h3>{{ item.title }}</h3>
+                    <p>{{ item.text }}</p>
+                </div>
+                {% else %}
+                <div class="dash-empty">暂无雕弯建议</div>
+                {% endfor %}
+            </div>
+        </section>
+
+        <div class="dash-bottom-grid">
+            <section class="dash-card">
+                <h2>雕弯型材统计</h2>
+                <table class="dash-table">
+                    <thead>
+                        <tr>
+                            <th>型材</th>
+                            <th>件数</th>
+                            <th>占比</th>
+                            <th>金额</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for r in drawing_materials %}
+                        <tr>
+                            <td>{{ r.name }}</td>
+                            <td>{{ r.count }}</td>
+                            <td>{{ r.percent }}%</td>
+                            <td>¥{{ "%.0f"|format(r.amount) }}</td>
+                        </tr>
+                        {% else %}
+                        <tr><td colspan="4">暂无型材数据</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </section>
+
+            <section class="dash-card">
+                <h2>雕弯经营指标</h2>
+                <table class="dash-info">
+                    <tr><th>最近7天</th><td>{{ drawing_recent_7.count }} 单 ｜ {{ drawing_recent_7.quantity }} 件 ｜ ¥{{ "%.0f"|format(drawing_recent_7.amount) }}</td></tr>
+                    <tr><th>最近30天</th><td>{{ drawing_recent_30.count }} 单 ｜ {{ drawing_recent_30.quantity }} 件 ｜ ¥{{ "%.0f"|format(drawing_recent_30.amount) }}</td></tr>
+                    <tr><th>客单价</th><td>¥{{ "%.0f"|format(drawing_pool.avg_amount) }} / 单</td></tr>
+                    <tr><th>件均价</th><td>¥{{ "%.0f"|format(drawing_pool.avg_piece_amount) }} / 件</td></tr>
+                    <tr><th>工艺成熟度</th><td>{{ drawing_process_score }} / 100</td></tr>
+                </table>
+            </section>
+        </div>
+
+        <section class="dash-card">
+            <div class="dash-card-head">
+                <div>
+                    <h2>最近雕弯订单</h2>
+                    <p>最近录入的雕刻与弯圆订单。</p>
+                </div>
+                <a href="/drawing-prints">查看全部</a>
+            </div>
+
+            <table class="dash-table">
+                <thead>
+                    <tr>
+                        <th>单号</th>
+                        <th>客户</th>
+                        <th>型材</th>
+                        <th>颜色</th>
+                        <th>数量</th>
+                        <th>金额</th>
+                        <th>日期</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for o in drawing_latest_orders %}
+                    <tr>
+                        <td><a href="/drawing-orders/{{ o.id }}">{{ o.order_no }}</a></td>
+                        <td>{{ o.customer_name or '-' }}</td>
+                        <td>{{ o.material_name }}</td>
+                        <td>{{ o.color_name }}</td>
+                        <td>{{ o.quantity }}</td>
+                        <td>¥{{ "%.0f"|format(o.amount) }}</td>
+                        <td>{{ o.created_at or '-' }}</td>
+                    </tr>
+                    {% else %}
+                    <tr><td colspan="7">暂无最近雕弯订单</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </section>
+    </div>
+    </div>
+</div>
+
+<script>
+(() => {
+    const root = document.documentElement;
+    const boot = document.getElementById("aiBootScreen");
+    const bootProgress = boot?.querySelector(".ai-boot-progress");
+    const bootPercent = document.getElementById("aiBootPercent");
+    const bootTitle = document.getElementById("aiBootTitle");
+    const bootText = document.getElementById("aiBootText");
+    const bootStages = Array.from(boot?.querySelectorAll(".ai-boot-stages i") || []);
+    const panels = Array.from(document.querySelectorAll("[data-dash-panel]"));
+    const buttons = Array.from(document.querySelectorAll("[data-dash-target]"));
+    const stepButtons = Array.from(document.querySelectorAll("[data-dash-step]"));
+    const loader = document.getElementById("dashLoadingMask");
+    const keys = panels.map((panel) => panel.dataset.dashPanel);
+    let activeIndex = 0;
+    let loadingTimer = null;
+    let switchTimer = null;
+
+    function animateCharts(panel) {
+        if (!panel) return;
+        panel.querySelectorAll(".dash-ring-seg").forEach((segment) => {
+            const targetDash = segment.getAttribute("stroke-dasharray") || "0 100";
+            const targetOffset = segment.getAttribute("stroke-dashoffset") || "0";
+            segment.style.transition = "none";
+            segment.style.strokeDasharray = "0 100";
+            segment.style.strokeDashoffset = "0";
+            requestAnimationFrame(() => requestAnimationFrame(() => {
+                segment.style.transition = "stroke-dasharray .9s cubic-bezier(.2,.75,.25,1), stroke-dashoffset .7s ease";
+                segment.style.strokeDasharray = targetDash;
+                segment.style.strokeDashoffset = targetOffset;
+            }));
+        });
+
+        panel.querySelectorAll(".dash-progress span, .dash-bar span").forEach((bar) => {
+            const targetWidth = bar.style.width || "0%";
+            bar.style.transition = "none";
+            bar.style.width = "0%";
+            requestAnimationFrame(() => requestAnimationFrame(() => {
+                bar.style.transition = "width .8s cubic-bezier(.2,.75,.25,1)";
+                bar.style.width = targetWidth;
+            }));
+        });
+    }
+
+    function finishBoot() {
+        if (root.classList.contains("ai-ready")) return;
+        root.classList.remove("ai-preload");
+        root.classList.add("ai-ready");
+        if (boot) {
+            boot.classList.add("complete");
+            window.setTimeout(() => boot.setAttribute("hidden", ""), 380);
+        }
+        animateCharts(panels[activeIndex]);
+    }
+
+    function runBootSequence() {
+        const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        if (reduceMotion || !bootProgress) {
+            finishBoot();
+            return;
+        }
+        const phases = [
+            {at: 0, title: "正在汇总订单数据", text: "读取垭口套与雕弯业务记录"},
+            {at: 38, title: "正在识别经营结构", text: "分析客户、材料、颜色与工艺分布"},
+            {at: 74, title: "正在生成分析视图", text: "整理趋势指标与经营建议"},
+        ];
+        const started = performance.now();
+        const duration = 1250;
+        let phaseIndex = -1;
+
+        function frame(now) {
+            const elapsed = Math.min((now - started) / duration, 1);
+            const percent = Math.round((1 - Math.pow(1 - elapsed, 2.4)) * 100);
+            bootProgress.style.strokeDashoffset = String(100 - percent);
+            if (bootPercent) bootPercent.textContent = `${percent}%`;
+            const nextPhase = percent >= 74 ? 2 : (percent >= 38 ? 1 : 0);
+            if (nextPhase !== phaseIndex) {
+                phaseIndex = nextPhase;
+                if (bootTitle) bootTitle.textContent = phases[nextPhase].title;
+                if (bootText) bootText.textContent = phases[nextPhase].text;
+                bootStages.forEach((stage, index) => stage.classList.toggle("active", index <= nextPhase));
+            }
+            if (elapsed < 1) {
+                requestAnimationFrame(frame);
+            } else {
+                window.setTimeout(finishBoot, 100);
+            }
+        }
+        requestAnimationFrame(frame);
+    }
+
+    function activate(key) {
+        const nextIndex = Math.max(0, keys.indexOf(key));
+        if (nextIndex === activeIndex) return;
+        const activeKey = keys[nextIndex];
+
+        if (loader) {
+            loader.classList.add("show");
+            clearTimeout(loadingTimer);
+            loadingTimer = setTimeout(() => loader.classList.remove("show"), 560);
+        }
+
+        buttons.forEach((button) => {
+            button.classList.toggle("active", button.dataset.dashTarget === activeKey);
+        });
+
+        clearTimeout(switchTimer);
+        switchTimer = setTimeout(() => {
+            activeIndex = nextIndex;
+            panels.forEach((panel) => {
+                panel.classList.toggle("active", panel.dataset.dashPanel === activeKey);
+            });
+            animateCharts(panels[activeIndex]);
+        }, 230);
+    }
+
+    buttons.forEach((button) => {
+        button.addEventListener("click", () => activate(button.dataset.dashTarget));
+    });
+
+    stepButtons.forEach((button) => {
+        button.addEventListener("click", () => {
+            const step = Number(button.dataset.dashStep || 1);
+            const next = (activeIndex + step + keys.length) % keys.length;
+            activate(keys[next]);
+        });
+    });
+
+    window.setTimeout(finishBoot, 2200);
+    runBootSequence();
+})();
+</script>
+{% endblock %}

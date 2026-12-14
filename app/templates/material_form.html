@@ -1,0 +1,183 @@
+{% extends "base.html" %}
+{% block title %}材料管理 - 铝铝顺{% endblock %}
+{% block content %}
+<div class="page-head">
+    <div>
+        <h1>{% if mode == 'new' %}新增材料{% else %}编辑材料{% endif %}</h1>
+        <p>垭口套材料与雕弯材料分别维护，修改价格只影响之后新建的订单。</p>
+    </div>
+    <a class="btn" href="/materials">返回材料列表</a>
+</div>
+
+<section class="panel form-panel">
+    <form method="post">
+        {% set is_drawing = material.material_scope == 'drawing' %}
+        <div class="form-section-title">基础信息</div>
+        <div class="form-grid">
+            <div class="form-line">
+                <label>材料用途</label>
+                <select id="materialScope" name="material_scope">
+                    <option value="yakuotao" {% if material.material_scope != 'drawing' %}selected{% endif %}>垭口套</option>
+                    <option value="drawing" {% if material.material_scope == 'drawing' %}selected{% endif %}>雕刻与弯圆</option>
+                </select>
+            </div>
+            <div class="form-line dw-only" {% if not is_drawing %}hidden{% endif %}>
+                <label>雕弯分类</label>
+                <select id="drawingKind" name="drawing_kind">
+                    <option value="board" {% if material.drawing_kind == 'board' %}selected{% endif %}>板材</option>
+                    <option value="grid" {% if material.drawing_kind == 'grid' %}selected{% endif %}>格条</option>
+                    <option value="frame" {% if material.drawing_kind == 'frame' %}selected{% endif %}>外框</option>
+                    <option value="fixed" {% if material.drawing_kind == 'fixed' %}selected{% endif %}>固定</option>
+                </select>
+            </div>
+            <div class="form-line">
+                <label>型材编号</label>
+                <input name="code" value="{{ material.code or '' }}" placeholder="例如：YK26-SB-220 / GT13">
+            </div>
+            <div class="form-line">
+                <label>规格名称</label>
+                <input id="materialNameInput" name="name" value="{{ material.name or '' }}" required>
+            </div>
+            <div class="form-line">
+                <label>颜色</label>
+                <input name="color" value="{{ material.color or '' }}">
+            </div>
+            <div class="form-line">
+                <label>材料费 / 单价</label>
+                <input id="unitPriceInput" name="unit_price" type="number" step="0.01" value="{{ material.unit_price or 0 }}">
+            </div>
+            <div class="form-line dw-only" {% if not is_drawing %}hidden{% endif %}>
+                <label>加工费</label>
+                <input name="process_price" type="number" step="0.01" value="{{ material.process_price or 0 }}">
+            </div>
+            <div class="form-line">
+                <label>单位</label>
+                <input id="unitInput" name="unit" value="{{ material.unit or '米' }}" placeholder="米 / 张 / 支 / 对">
+            </div>
+            <div class="form-line">
+                <label>状态</label>
+                <select name="enabled">
+                    <option value="1" {% if material.enabled != 0 %}selected{% endif %}>启用</option>
+                    <option value="0" {% if material.enabled == 0 %}selected{% endif %}>停用</option>
+                </select>
+            </div>
+        </div>
+
+        <details class="more-box dw-only" open {% if not is_drawing %}hidden{% endif %}>
+            <summary>附加计价规则</summary>
+            <p class="price-hint">只有填入大于 0 的规则才会生效；未使用的项目保持 0。</p>
+            <div class="form-grid">
+                <div class="form-line">
+                    <label>小板超尺寸阈值 mm</label>
+                    <input name="size_limit_mm" type="number" min="0" step="0.01" value="{{ material.size_limit_mm or 0 }}">
+                </div>
+                <div class="form-line">
+                    <label>小板超尺寸加价</label>
+                    <input name="size_extra_price" type="number" min="0" step="0.01" value="{{ material.size_extra_price or 0 }}">
+                </div>
+                <div class="form-line">
+                    <label>羊角格条固定价 / 对</label>
+                    <input name="horn_pair_price" type="number" min="0" step="0.01" value="{{ material.horn_pair_price or 0 }}">
+                </div>
+                <div class="form-line">
+                    <label>组装加价 / 支</label>
+                    <input name="assembly_price" type="number" min="0" step="0.01" value="{{ material.assembly_price or 0 }}">
+                </div>
+            </div>
+        </details>
+
+        <div class="form-section-title yakuotao-only" data-yakuotao-block {% if is_drawing %}hidden{% endif %}>垭口套匹配规则</div>
+        <div class="form-grid yakuotao-only" data-yakuotao-block {% if is_drawing %}hidden{% endif %}>
+            <div class="form-line">
+                <label>看面</label>
+                <input name="face_view_mm" type="number" value="{{ material.face_view_mm or 26 }}" required {% if is_drawing %}disabled{% endif %}>
+            </div>
+            <div class="form-line">
+                <label>包套方式</label>
+                <select name="package_type" {% if is_drawing %}disabled{% endif %}>
+                    <option value="双包" {% if material.package_type == '双包' %}selected{% endif %}>双包</option>
+                    <option value="单包" {% if material.package_type == '单包' %}selected{% endif %}>单包</option>
+                </select>
+            </div>
+            <div class="form-line">
+                <label>大面宽 mm</label>
+                <input name="main_width_mm" type="number" value="{{ material.main_width_mm or 220 }}" required {% if is_drawing %}disabled{% endif %}>
+            </div>
+            <div class="form-line">
+                <label>适用最小墙厚 mm</label>
+                <input name="fit_wall_min_mm" type="number" value="{{ material.fit_wall_min_mm or 180 }}" required {% if is_drawing %}disabled{% endif %}>
+            </div>
+            <div class="form-line">
+                <label>适用最大墙厚 mm</label>
+                <input name="fit_wall_max_mm" type="number" value="{{ material.fit_wall_max_mm or 200 }}" required {% if is_drawing %}disabled{% endif %}>
+            </div>
+            <div class="form-line">
+                <label>默认扣墙 mm</label>
+                <input name="default_cover_mm" type="number" value="{{ material.default_cover_mm or 20 }}" {% if is_drawing %}disabled{% endif %}>
+            </div>
+            <div class="form-line">
+                <label>最大削边 mm</label>
+                <input name="max_trim_mm" type="number" value="{{ material.max_trim_mm or 10 }}" {% if is_drawing %}disabled{% endif %}>
+            </div>
+        </div>
+
+        <div class="form-line">
+            <label>备注</label>
+            <textarea name="note">{{ material.note or '' }}</textarea>
+        </div>
+
+        <details id="dwColorBox" class="more-box" open {% if not is_drawing %}hidden{% endif %}>
+            <summary>雕弯颜色加价</summary>
+            <p class="price-hint">
+                这里填写的是颜色额外加价，不是最终单价。黑/白不加钱就填 0；特殊颜色加 6 就填 6。特价客户也会在特价基础上继续叠加这里的颜色加价。
+            </p>
+            <div class="form-actions compact-actions">
+                <button type="button" onclick="fillColorPricesByUnit()">全部不加价</button>
+                <button type="button" onclick="fillSmallBoardPrices()">按小板黑白0/其他+5</button>
+            </div>
+            <textarea id="colorPricesText" name="color_prices_text" rows="9">{{ material.color_prices_text or '' }}</textarea>
+        </details>
+
+        <div class="form-actions">
+            <button type="submit">保存</button>
+            <a class="btn" href="/materials">取消</a>
+        </div>
+    </form>
+</section>
+<script>
+const DRAWING_COLOR_NAMES = {{ drawing_colors | tojson }};
+
+function fillColorPricesByUnit() {
+    document.getElementById("colorPricesText").value = DRAWING_COLOR_NAMES.map(name => `${name}=0`).join("\\n");
+}
+
+function fillSmallBoardPrices() {
+    document.getElementById("colorPricesText").value = DRAWING_COLOR_NAMES.map(name => {
+        const value = (name === "矿瓷黑" || name === "法兰白") ? 0 : 5;
+        return `${name}=${value}`;
+    }).join("\\n");
+}
+
+function syncMaterialScopeFields(applyDefaultUnit = false) {
+    const isDrawing = document.getElementById("materialScope").value === "drawing";
+    const kind = document.getElementById("drawingKind").value;
+    document.querySelectorAll("[data-yakuotao-block]").forEach(node => {
+        node.hidden = isDrawing;
+        node.querySelectorAll("input, select, textarea").forEach(input => {
+            input.disabled = isDrawing;
+        });
+    });
+    document.querySelectorAll(".dw-only").forEach(node => node.hidden = !isDrawing);
+    document.getElementById("dwColorBox").hidden = !isDrawing;
+    if (isDrawing && applyDefaultUnit) {
+        document.getElementById("unitInput").value = kind === "board" ? "张" : ((kind === "frame" || kind === "fixed") ? "支" : "米");
+    }
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+    document.getElementById("materialScope").addEventListener("change", () => syncMaterialScopeFields(true));
+    document.getElementById("drawingKind").addEventListener("change", () => syncMaterialScopeFields(true));
+    syncMaterialScopeFields(false);
+});
+</script>
+{% endblock %}

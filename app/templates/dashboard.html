@@ -1,0 +1,137 @@
+{% extends "base.html" %}
+{% block title %}工作台 - 铝铝顺{% endblock %}
+{% block content %}
+<div class="page-head workbench-head">
+    <div>
+        <h1>铝铝顺工作台</h1>
+        <p>垭口套与雕刻弯圆统一接单、出图和生产管理。</p>
+    </div>
+    <div class="head-actions">
+        <a class="btn primary" href="/orders/new">新建垭口套</a>
+        <a class="btn" href="/drawing-tool">新建雕弯图</a>
+    </div>
+</div>
+
+<div class="summary-row workbench-summary">
+    <div class="summary-card">
+        <div class="summary-label">全部订单</div>
+        <div class="summary-num">{{ order_count }}</div>
+        <div class="summary-sub">垭口套 {{ yakuotao_order_count }} · 雕弯 {{ drawing_order_count }}</div>
+    </div>
+    <div class="summary-card">
+        <div class="summary-label">累计金额</div>
+        <div class="summary-num money-num">¥{{ "%.0f"|format(total_amount or 0) }}</div>
+        <div class="summary-sub">两条业务合计</div>
+    </div>
+    <div class="summary-card">
+        <div class="summary-label">客户档案</div>
+        <div class="summary-num">{{ customer_count }}</div>
+        <div class="summary-sub">当前使用中的客户</div>
+    </div>
+    <div class="summary-card">
+        <div class="summary-label">启用材料</div>
+        <div class="summary-num">{{ material_count }}</div>
+        <div class="summary-sub">垭口套与雕弯材料</div>
+    </div>
+</div>
+
+<div class="business-lanes">
+    <section class="business-lane lane-yakuotao">
+        <div class="business-lane-head">
+            <div>
+                <span class="business-kicker">垭口套业务</span>
+                <h2>接单与生产</h2>
+            </div>
+            <a href="/orders">进入订单</a>
+        </div>
+        <div class="business-metrics">
+            <div><b>{{ yakuotao_order_count }}</b><span>订单</span></div>
+            <div><b>¥{{ "%.0f"|format(yakuotao_amount or 0) }}</b><span>金额</span></div>
+            <div><b>{{ yakuotao_unprinted_count }}</b><span>未打印</span></div>
+            <div><b>{{ yakuotao_printed_count }}</b><span>已打印</span></div>
+        </div>
+        <div class="business-actions">
+            <a class="btn primary" href="/orders/new">新建垭口套</a>
+            <a class="btn" href="/orders?print_status=unprinted">订单与打印</a>
+        </div>
+    </section>
+
+    <section class="business-lane lane-drawing">
+        <div class="business-lane-head">
+            <div>
+                <span class="business-kicker">雕刻与弯圆</span>
+                <h2>画图与出单</h2>
+            </div>
+            <a href="/drawing-prints">进入订单</a>
+        </div>
+        <div class="business-metrics">
+            <div><b>{{ drawing_order_count }}</b><span>订单</span></div>
+            <div><b>¥{{ "%.0f"|format(drawing_amount or 0) }}</b><span>金额</span></div>
+            <div><b>{{ drawing_unprinted_count }}</b><span>未打印</span></div>
+            <div><b>{{ (drawing_order_count - drawing_unprinted_count) if drawing_order_count >= drawing_unprinted_count else 0 }}</b><span>已打印</span></div>
+        </div>
+        <div class="business-actions">
+            <a class="btn primary" href="/drawing-tool">新建雕弯图</a>
+            <a class="btn" href="/drawing-prints?status=unprinted">订单与打印</a>
+        </div>
+    </section>
+</div>
+
+<div class="recent-work-grid">
+    <section class="panel recent-work-panel">
+        <div class="panel-title">
+            <h2>最近垭口套订单</h2>
+            <a href="/orders">查看全部</a>
+        </div>
+        {% if recent_orders %}
+        <div class="work-list">
+            {% for o in recent_orders %}
+            <a class="work-list-row" href="/orders/{{ o.id }}/issue">
+                <div class="work-list-main">
+                    <strong>{{ o.customer_name or '未记录客户' }}</strong>
+                    <span>{{ o.product_type }} · {{ o.material_name or '未记录材料' }}</span>
+                </div>
+                <div class="work-list-meta">
+                    <b>¥{{ "%.0f"|format(o.total_amount or 0) }}</b>
+                    <span>{{ '已打印' if o.printed_at else '未打印' }}</span>
+                </div>
+            </a>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="empty">暂无垭口套订单。</div>
+        {% endif %}
+    </section>
+
+    <section class="panel recent-work-panel">
+        <div class="panel-title">
+            <h2>最近雕弯订单</h2>
+            <a href="/drawing-prints">查看全部</a>
+        </div>
+        {% if recent_drawing_orders %}
+        <div class="work-list">
+            {% for o in recent_drawing_orders %}
+            <a class="work-list-row" href="/drawing-orders/{{ o.id }}">
+                <div class="work-list-main">
+                    <strong>{{ o.shop_name or '未记录客户' }}</strong>
+                    <span>{{ o.material_summary or '未记录材料' }} · {{ o.quantity_summary }}</span>
+                </div>
+                <div class="work-list-meta">
+                    <b>¥{{ "%.0f"|format(o.total_amount or 0) }}</b>
+                    <span>{{ '已打印' if o.printed_at else '未打印' }}</span>
+                </div>
+            </a>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="empty">暂无雕弯订单。</div>
+        {% endif %}
+    </section>
+</div>
+
+<section class="workbench-footer-actions">
+    <a href="/customers"><b>客户档案</b><span>维护客户与专属价格</span></a>
+    <a href="/materials"><b>材料管理</b><span>维护材料、单位和计价规则</span></a>
+    <a href="/ai-analysis"><b>AI分析</b><span>查看业务结构与经营建议</span></a>
+</section>
+{% endblock %}

@@ -1,0 +1,119 @@
+{% extends "base.html" %}
+{% block title %}雕弯订单 - 铝铝顺{% endblock %}
+{% block content %}
+<div class="page-head">
+    <div>
+        <h1>雕弯订单</h1>
+        <p>订单详情、图纸和批量打印统一在这里管理。</p>
+    </div>
+    <div class="head-actions">
+        <div class="today-turnover">
+            <span>今日营业额</span>
+            <strong>¥{{ "%.0f"|format(today_summary.amount) }}</strong>
+            <small>{{ today_summary.order_count }} 单</small>
+        </div>
+        <a class="btn" href="/orders">垭口套订单</a>
+        <a class="btn" href="/drawing-tool">新建雕弯图</a>
+        <button class="primary" type="submit" form="drawingBatchPrintForm" formtarget="_blank">批量打印选中</button>
+    </div>
+</div>
+
+<section class="panel">
+    <form class="toolbar" method="get" action="/drawing-prints">
+        <input name="q" value="{{ q }}" placeholder="搜索顾客 / 单号 / 型材 / 颜色">
+        <select name="status">
+            <option value="" {% if not status %}selected{% endif %}>全部状态</option>
+            <option value="unprinted" {% if status == 'unprinted' %}selected{% endif %}>未打印</option>
+            <option value="printed" {% if status == 'printed' %}selected{% endif %}>已打印</option>
+        </select>
+        <button type="submit">筛选</button>
+        <a class="btn" href="/drawing-prints">重置</a>
+    </form>
+</section>
+
+<form id="drawingBatchPrintForm" method="get" action="/drawing-prints/batch" class="dw-print-form">
+    {% if drawing_groups %}
+    <div class="order-archive-list">
+    {% for year in drawing_groups %}
+    <details class="archive-group archive-year" {% if year.is_current %}open{% endif %}>
+        <summary>
+            <span class="archive-title">{{ year.year_label }}</span>
+            <span class="archive-stats">年统计 {{ year.order_count }} 单 · ¥{{ "%.0f"|format(year.amount) }}</span>
+        </summary>
+        <div class="archive-children">
+        {% for month in year.months %}
+        <details class="archive-group archive-month" {% if month.is_current %}open{% endif %}>
+            <summary>
+                <span class="archive-title">{{ month.month_label }}</span>
+                <span class="archive-stats">月统计 {{ month.order_count }} 单 · ¥{{ "%.0f"|format(month.amount) }}</span>
+            </summary>
+            <div class="archive-children">
+            {% for day in month.days %}
+            <details class="archive-group archive-day" {% if day.is_today %}open{% endif %}>
+                <summary>
+                    <span class="archive-title">{{ day.date_label }}</span>
+                    <span class="archive-stats">{{ '今日营业额' if day.is_today else '当日营业额' }} ¥{{ "%.0f"|format(day.amount) }} · {{ day.order_count }} 单</span>
+                </summary>
+                <section class="panel archive-day-panel">
+                <div class="table-scroll">
+            <table class="data-table drawing-print-table">
+                <thead>
+                    <tr>
+                        <th class="dw-check">选择</th>
+                        <th class="dw-no">单号</th>
+                        <th class="dw-customer">顾客</th>
+                        <th class="dw-material">型材</th>
+                        <th class="dw-color">颜色</th>
+                        <th class="dw-qty">数量</th>
+                        <th class="dw-money">金额</th>
+                        <th class="dw-status">状态</th>
+                        <th class="dw-action">操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for o in day.orders %}
+                    <tr>
+                        <td><input type="checkbox" name="item" value="drawing:{{ o.id }}"></td>
+                        <td><a href="/drawing-orders/{{ o.id }}">{{ o.display_order_no or "" }}</a></td>
+                        <td>{{ o.shop_name or '-' }}</td>
+                        <td class="multi-text">{{ o.material_summary or '-' }}</td>
+                        <td>{{ o.color_summary or '-' }}</td>
+                        <td class="multi-text">{{ o.quantity_summary or '-' }}</td>
+                        <td>¥{{ "%.0f"|format(o.total_amount or 0) }}</td>
+                        <td><span class="status {{ 'ok' if o.printed_at else '' }}">{{ '已打印' if o.printed_at else '未打印' }}</span></td>
+                        <td>
+                            <a href="/drawing-orders/{{ o.id }}">打开</a>
+                            <button type="button" class="link-danger" onclick="deleteDrawingOrder({{ o.id }})">删除</button>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+                </div>
+                </section>
+            </details>
+            {% endfor %}
+            </div>
+        </details>
+        {% endfor %}
+        </div>
+    </details>
+    {% endfor %}
+    </div>
+    {% else %}
+    <section class="panel">
+        <div class="empty">没有符合条件的雕刻与弯圆图纸。</div>
+    </section>
+    {% endif %}
+</form>
+<script>
+function deleteDrawingOrder(id) {
+    if (!confirm("确定删除这张雕弯图纸吗？")) return;
+    const form = document.createElement("form");
+    form.method = "post";
+    form.action = `/drawing-orders/${id}/delete`;
+    document.body.appendChild(form);
+    form.submit();
+}
+</script>
+{% endblock %}

@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}数据统计 - 铝铝顺{% endblock %}
+{% block content %}
+<div class="page-head">
+    <div>
+        <h1>数据统计</h1>
+        <p>汇总垭口套订单数量、金额和用料情况。</p>
+    </div>
+</div>
+
+<div class="summary-row">
+    <div class="summary-card">
+        <div class="summary-label">全部订单</div>
+        <div class="summary-num">{{ total_orders }}</div>
+    </div>
+    <div class="summary-card">
+        <div class="summary-label">待审核</div>
+        <div class="summary-num warn">{{ audit_orders }}</div>
+    </div>
+    <div class="summary-card">
+        <div class="summary-label">生产中</div>
+        <div class="summary-num">{{ production_orders }}</div>
+    </div>
+    <div class="summary-card">
+        <div class="summary-label">已完成</div>
+        <div class="summary-num">{{ finished_orders }}</div>
+    </div>
+</div>
+
+<section class="panel">
+    <div class="panel-title">
+        <h2>订单状态统计</h2>
+        <div class="amount">累计金额：¥{{ "%.2f"|format(total_amount) }}</div>
+    </div>
+
+    {% if status_rows %}
+    <table class="data-table">
+        <thead>
+            <tr>
+                <th>状态</th>
+                <th class="w-num">数量</th>
+                <th class="w-money">金额</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for r in status_rows %}
+            <tr>
+                <td><span class="status">{{ r.status }}</span></td>
+                <td>{{ r.count }}</td>
+                <td>¥{{ "%.2f"|format(r.amount) }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <div class="empty">暂无统计数据。</div>
+    {% endif %}
+</section>
+{% endblock %}

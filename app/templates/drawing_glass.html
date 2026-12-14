@@ -1,0 +1,242 @@
+{% extends "base.html" %}
+{% block title %}玻璃尺寸 - 铝铝顺{% endblock %}
+{% block content %}
+<div class="page-head">
+    <div>
+        <h1>玻璃尺寸</h1>
+        <p>{{ order.date_label }}{% if order.display_order_no %} / {{ order.display_order_no }}{% endif %} / {{ order.shop_name or '-' }}</p>
+    </div>
+    <div class="head-actions">
+        <button type="button" class="primary" onclick="copyGlassSheet()">复制图片</button>
+        <a class="btn" href="/drawing-orders/{{ order.id }}">返回图纸</a>
+    </div>
+</div>
+
+<section class="glass-copy-wrap">
+    <div id="glassSheet" class="glass-sheet">
+        <div class="glass-sheet-head">
+            <strong>{{ order.shop_name or '-' }}</strong>
+            <span>{{ order.display_order_no or "" }}</span>
+            <span>{{ order.created_at[:10] if order.created_at else '' }}</span>
+        </div>
+
+        {% if glass_items %}
+        <div class="glass-grid">
+            {% for item in glass_items %}
+            <div class="glass-card">
+                <div class="glass-svg-box">
+                    {% if item.shape == "rect" %}
+                    {% set w = item.svg_w %}
+                    {% set h = item.svg_h %}
+                    {% set view_w = w + 155 %}
+                    {% set view_h = h + 165 %}
+                    <svg class="glass-svg" style="width: {{ (view_w * 0.24)|round(0, 'ceil') }}px;" viewBox="-80 -70 {{ view_w }} {{ view_h }}">
+                        <defs>
+                            <marker id="gArrow{{ loop.index }}" markerWidth="5" markerHeight="5" refX="5" refY="2.5" orient="auto-start-reverse">
+                                <path d="M0 0 L5 2.5 L0 5 Z"></path>
+                            </marker>
+                        </defs>
+                        <rect x="0" y="0" width="{{ w }}" height="{{ h }}"></rect>
+                        <line class="dim-line" x1="0" y1="{{ h + 38 }}" x2="{{ w }}" y2="{{ h + 38 }}" marker-start="url(#gArrow{{ loop.index }})" marker-end="url(#gArrow{{ loop.index }})"></line>
+                        <line class="ext-line" x1="0" y1="{{ h + 12 }}" x2="0" y2="{{ h + 52 }}"></line>
+                        <line class="ext-line" x1="{{ w }}" y1="{{ h + 12 }}" x2="{{ w }}" y2="{{ h + 52 }}"></line>
+                        <text x="{{ w / 2 }}" y="{{ h + 66 }}">{{ item.width }}</text>
+                        <line class="dim-line" x1="-42" y1="0" x2="-42" y2="{{ h }}" marker-start="url(#gArrow{{ loop.index }})" marker-end="url(#gArrow{{ loop.index }})"></line>
+                        <line class="ext-line" x1="-62" y1="0" x2="0" y2="0"></line>
+                        <line class="ext-line" x1="-62" y1="{{ h }}" x2="0" y2="{{ h }}"></line>
+                        <text x="-58" y="{{ h / 2 }}" transform="rotate(-90 -58 {{ h / 2 }})">{{ item.height }}</text>
+                    </svg>
+                    {% elif item.shape == "circle" %}
+                    {% set w = item.svg_w %}
+                    {% set r = w / 2 %}
+                    {% set view_w = w + 170 %}
+                    {% set view_h = w + 160 %}
+                    <svg class="glass-svg" style="width: {{ (view_w * 0.24)|round(0, 'ceil') }}px;" viewBox="-75 -65 {{ view_w }} {{ view_h }}">
+                        <defs>
+                            <marker id="gArrow{{ loop.index }}" markerWidth="5" markerHeight="5" refX="5" refY="2.5" orient="auto-start-reverse">
+                                <path d="M0 0 L5 2.5 L0 5 Z"></path>
+                            </marker>
+                        </defs>
+                        <circle cx="{{ r }}" cy="{{ r }}" r="{{ r }}"></circle>
+                        <line class="dim-line" x1="0" y1="{{ w + 38 }}" x2="{{ w }}" y2="{{ w + 38 }}" marker-start="url(#gArrow{{ loop.index }})" marker-end="url(#gArrow{{ loop.index }})"></line>
+                        <line class="ext-line" x1="0" y1="{{ w + 12 }}" x2="0" y2="{{ w + 52 }}"></line>
+                        <line class="ext-line" x1="{{ w }}" y1="{{ w + 12 }}" x2="{{ w }}" y2="{{ w + 52 }}"></line>
+                        <text x="{{ r }}" y="{{ w + 66 }}">{{ item.diameter }}</text>
+                        <line class="dim-line" x1="{{ r }}" y1="{{ r }}" x2="{{ w }}" y2="{{ r }}" marker-end="url(#gArrow{{ loop.index }})"></line>
+                        <text x="{{ r + r / 2 }}" y="{{ r - 28 }}">R{{ item.radius }}</text>
+                    </svg>
+                    {% elif item.shape == "track" %}
+                    {% set w = item.svg_w %}
+                    {% set h = item.svg_h %}
+                    {% set r = item.svg_w / 2 %}
+                    {% set q = 0.70710678 %}
+                    {% set view_w = w + 190 %}
+                    {% set view_h = h + 165 %}
+                    <svg class="glass-svg" style="width: {{ (view_w * 0.24)|round(0, 'ceil') }}px;" viewBox="-80 -75 {{ view_w }} {{ view_h }}">
+                        <defs>
+                            <marker id="gArrow{{ loop.index }}" markerWidth="5" markerHeight="5" refX="5" refY="2.5" orient="auto-start-reverse">
+                                <path d="M0 0 L5 2.5 L0 5 Z"></path>
+                            </marker>
+                        </defs>
+                        <path d="M0 {{ r }} A{{ r }} {{ r }} 0 0 1 {{ w }} {{ r }} L{{ w }} {{ h - r }} A{{ r }} {{ r }} 0 0 1 0 {{ h - r }} Z"></path>
+                        <line class="dim-line" x1="0" y1="{{ h + 42 }}" x2="{{ w }}" y2="{{ h + 42 }}" marker-start="url(#gArrow{{ loop.index }})" marker-end="url(#gArrow{{ loop.index }})"></line>
+                        <line class="ext-line" x1="0" y1="{{ h + 14 }}" x2="0" y2="{{ h + 58 }}"></line>
+                        <line class="ext-line" x1="{{ w }}" y1="{{ h + 14 }}" x2="{{ w }}" y2="{{ h + 58 }}"></line>
+                        <text x="{{ w / 2 }}" y="{{ h + 72 }}">{{ item.width }}</text>
+                        <line class="dim-line" x1="-44" y1="{{ r }}" x2="-44" y2="{{ h - r }}" marker-start="url(#gArrow{{ loop.index }})" marker-end="url(#gArrow{{ loop.index }})"></line>
+                        <line class="ext-line" x1="-64" y1="{{ r }}" x2="0" y2="{{ r }}"></line>
+                        <line class="ext-line" x1="-64" y1="{{ h - r }}" x2="0" y2="{{ h - r }}"></line>
+                        <text x="-60" y="{{ h / 2 }}" transform="rotate(-90 -60 {{ h / 2 }})">{{ item.side_h }}</text>
+                        <line class="dim-line" x1="{{ w + 48 }}" y1="0" x2="{{ w + 48 }}" y2="{{ h }}" marker-start="url(#gArrow{{ loop.index }})" marker-end="url(#gArrow{{ loop.index }})"></line>
+                        <line class="ext-line" x1="{{ w }}" y1="0" x2="{{ w + 68 }}" y2="0"></line>
+                        <line class="ext-line" x1="{{ w }}" y1="{{ h }}" x2="{{ w + 68 }}" y2="{{ h }}"></line>
+                        <text x="{{ w + 64 }}" y="{{ h / 2 }}" transform="rotate(-90 {{ w + 64 }} {{ h / 2 }})">{{ item.total_h }}</text>
+                        <line class="dim-line" x1="{{ w / 2 }}" y1="{{ r }}" x2="{{ w / 2 + r * q }}" y2="{{ r - r * q }}" marker-end="url(#gArrow{{ loop.index }})"></line>
+                        <text x="{{ w / 2 + r * q + 34 }}" y="{{ r - r * q - 34 }}" transform="rotate(-45 {{ w / 2 + r * q + 34 }} {{ r - r * q - 34 }})">R{{ item.radius }}</text>
+                    </svg>
+                    {% elif item.shape == "ellipse_arch" %}
+                    {% set w = item.svg_w %}
+                    {% set h = item.svg_h %}
+                    {% set a = item.svg_arch_h %}
+                    {% set view_w = w + 190 %}
+                    {% set view_h = h + 175 %}
+                    <svg class="glass-svg" style="width: {{ (view_w * 0.24)|round(0, 'ceil') }}px;" viewBox="-80 -75 {{ view_w }} {{ view_h }}">
+                        <defs>
+                            <marker id="gArrow{{ loop.index }}" markerWidth="5" markerHeight="5" refX="5" refY="2.5" orient="auto-start-reverse">
+                                <path d="M0 0 L5 2.5 L0 5 Z"></path>
+                            </marker>
+                        </defs>
+                        <path d="M0 {{ h }} V{{ a }} A{{ w / 2 }} {{ a }} 0 0 1 {{ w }} {{ a }} V{{ h }} Z"></path>
+                        <line class="dim-line" x1="0" y1="{{ h + 42 }}" x2="{{ w }}" y2="{{ h + 42 }}" marker-start="url(#gArrow{{ loop.index }})" marker-end="url(#gArrow{{ loop.index }})"></line>
+                        <line class="ext-line" x1="0" y1="{{ h + 14 }}" x2="0" y2="{{ h + 58 }}"></line>
+                        <line class="ext-line" x1="{{ w }}" y1="{{ h + 14 }}" x2="{{ w }}" y2="{{ h + 58 }}"></line>
+                        <text x="{{ w / 2 }}" y="{{ h + 72 }}">{{ item.width }}</text>
+                        <line class="dim-line" x1="-44" y1="{{ a }}" x2="-44" y2="{{ h }}" marker-start="url(#gArrow{{ loop.index }})" marker-end="url(#gArrow{{ loop.index }})"></line>
+                        <line class="ext-line" x1="-64" y1="{{ a }}" x2="0" y2="{{ a }}"></line>
+                        <line class="ext-line" x1="-64" y1="{{ h }}" x2="0" y2="{{ h }}"></line>
+                        <text x="-60" y="{{ (h + a) / 2 }}" transform="rotate(-90 -60 {{ (h + a) / 2 }})">{{ item.side_h }}</text>
+                        <line class="dim-line" x1="{{ w + 48 }}" y1="0" x2="{{ w + 48 }}" y2="{{ h }}" marker-start="url(#gArrow{{ loop.index }})" marker-end="url(#gArrow{{ loop.index }})"></line>
+                        <line class="ext-line" x1="{{ w }}" y1="0" x2="{{ w + 68 }}" y2="0"></line>
+                        <line class="ext-line" x1="{{ w }}" y1="{{ h }}" x2="{{ w + 68 }}" y2="{{ h }}"></line>
+                        <text x="{{ w + 64 }}" y="{{ h / 2 }}" transform="rotate(-90 {{ w + 64 }} {{ h / 2 }})">{{ item.total_h }}</text>
+                        <line class="dim-line" x1="{{ w + 85 }}" y1="0" x2="{{ w + 85 }}" y2="{{ a }}" marker-start="url(#gArrow{{ loop.index }})" marker-end="url(#gArrow{{ loop.index }})"></line>
+                        <text x="{{ w + 108 }}" y="{{ a / 2 }}" transform="rotate(-90 {{ w + 108 }} {{ a / 2 }})">{{ item.arch_h }}</text>
+                    </svg>
+                    {% elif item.shape == "bottom_ellipse_arch" %}
+                    {% set w = item.svg_w %}
+                    {% set h = item.svg_h %}
+                    {% set a = item.svg_arch_h %}
+                    {% set view_w = w + 190 %}
+                    {% set view_h = h + 175 %}
+                    <svg class="glass-svg" style="width: {{ (view_w * 0.24)|round(0, 'ceil') }}px;" viewBox="-80 -75 {{ view_w }} {{ view_h }}">
+                        <defs>
+                            <marker id="gArrow{{ loop.index }}" markerWidth="5" markerHeight="5" refX="5" refY="2.5" orient="auto-start-reverse">
+                                <path d="M0 0 L5 2.5 L0 5 Z"></path>
+                            </marker>
+                        </defs>
+                        <path d="M0 0 H{{ w }} V{{ h - a }} A{{ w / 2 }} {{ a }} 0 0 1 0 {{ h - a }} Z"></path>
+                        <line class="dim-line" x1="0" y1="{{ h + 42 }}" x2="{{ w }}" y2="{{ h + 42 }}" marker-start="url(#gArrow{{ loop.index }})" marker-end="url(#gArrow{{ loop.index }})"></line>
+                        <line class="ext-line" x1="0" y1="{{ h + 14 }}" x2="0" y2="{{ h + 58 }}"></line>
+                        <line class="ext-line" x1="{{ w }}" y1="{{ h + 14 }}" x2="{{ w }}" y2="{{ h + 58 }}"></line>
+                        <text x="{{ w / 2 }}" y="{{ h + 72 }}">{{ item.width }}</text>
+                        <line class="dim-line" x1="-44" y1="0" x2="-44" y2="{{ h - a }}" marker-start="url(#gArrow{{ loop.index }})" marker-end="url(#gArrow{{ loop.index }})"></line>
+                        <line class="ext-line" x1="-64" y1="0" x2="0" y2="0"></line>
+                        <line class="ext-line" x1="-64" y1="{{ h - a }}" x2="0" y2="{{ h - a }}"></line>
+                        <text x="-60" y="{{ (h - a) / 2 }}" transform="rotate(-90 -60 {{ (h - a) / 2 }})">{{ item.side_h }}</text>
+                        <line class="dim-line" x1="{{ w + 48 }}" y1="0" x2="{{ w + 48 }}" y2="{{ h }}" marker-start="url(#gArrow{{ loop.index }})" marker-end="url(#gArrow{{ loop.index }})"></line>
+                        <line class="ext-line" x1="{{ w }}" y1="0" x2="{{ w + 68 }}" y2="0"></line>
+                        <line class="ext-line" x1="{{ w }}" y1="{{ h }}" x2="{{ w + 68 }}" y2="{{ h }}"></line>
+                        <text x="{{ w + 64 }}" y="{{ h / 2 }}" transform="rotate(-90 {{ w + 64 }} {{ h / 2 }})">{{ item.total_h }}</text>
+                        <line class="dim-line" x1="{{ w + 85 }}" y1="{{ h - a }}" x2="{{ w + 85 }}" y2="{{ h }}" marker-start="url(#gArrow{{ loop.index }})" marker-end="url(#gArrow{{ loop.index }})"></line>
+                        <text x="{{ w + 108 }}" y="{{ h - a / 2 }}" transform="rotate(-90 {{ w + 108 }} {{ h - a / 2 }})">{{ item.arch_h }}</text>
+                    </svg>
+                    {% elif item.shape == "offset_arch" %}
+                    {% set w = item.svg_w %}
+                    {% set h = item.svg_h %}
+                    {% set r = item.svg_radius %}
+                    {% set view_w = w + 205 %}
+                    {% set view_h = h + 175 %}
+                    <svg class="glass-svg" style="width: {{ (view_w * 0.24)|round(0, 'ceil') }}px;" viewBox="-90 -80 {{ view_w }} {{ view_h }}">
+                        <defs>
+                            <marker id="gArrow{{ loop.index }}" markerWidth="5" markerHeight="5" refX="5" refY="2.5" orient="auto-start-reverse">
+                                <path d="M0 0 L5 2.5 L0 5 Z"></path>
+                            </marker>
+                        </defs>
+                        <path d="M{{ w }} 0 V{{ h }} H0 V{{ r }} A{{ r }} {{ r }} 0 0 1 {{ w }} 0 Z"></path>
+                        <line class="dim-line" x1="0" y1="{{ h + 42 }}" x2="{{ w }}" y2="{{ h + 42 }}" marker-start="url(#gArrow{{ loop.index }})" marker-end="url(#gArrow{{ loop.index }})"></line>
+                        <line class="ext-line" x1="0" y1="{{ h + 14 }}" x2="0" y2="{{ h + 58 }}"></line>
+                        <line class="ext-line" x1="{{ w }}" y1="{{ h + 14 }}" x2="{{ w }}" y2="{{ h + 58 }}"></line>
+                        <text x="{{ w / 2 }}" y="{{ h + 72 }}">{{ item.width }}</text>
+                        <line class="dim-line" x1="{{ w + 48 }}" y1="0" x2="{{ w + 48 }}" y2="{{ h }}" marker-start="url(#gArrow{{ loop.index }})" marker-end="url(#gArrow{{ loop.index }})"></line>
+                        <line class="ext-line" x1="{{ w }}" y1="0" x2="{{ w + 68 }}" y2="0"></line>
+                        <line class="ext-line" x1="{{ w }}" y1="{{ h }}" x2="{{ w + 68 }}" y2="{{ h }}"></line>
+                        <text x="{{ w + 64 }}" y="{{ h / 2 }}" transform="rotate(-90 {{ w + 64 }} {{ h / 2 }})">{{ item.total_h }}</text>
+                        <text x="{{ w * 0.42 }}" y="{{ r * 0.28 }}">R{{ item.radius }}</text>
+                    </svg>
+                    {% else %}
+                    {% set w = item.svg_w %}
+                    {% set h = item.svg_h %}
+                    {% set r = item.svg_w / 2 %}
+                    {% set q = 0.70710678 %}
+                    {% set view_w = w + 190 %}
+                    {% set view_h = h + 165 %}
+                    <svg class="glass-svg" style="width: {{ (view_w * 0.24)|round(0, 'ceil') }}px;" viewBox="-80 -75 {{ view_w }} {{ view_h }}">
+                        <defs>
+                            <marker id="gArrow{{ loop.index }}" markerWidth="5" markerHeight="5" refX="5" refY="2.5" orient="auto-start-reverse">
+                                <path d="M0 0 L5 2.5 L0 5 Z"></path>
+                            </marker>
+                        </defs>
+                        <path d="M0 {{ h }} L0 {{ r }} A{{ r }} {{ r }} 0 0 1 {{ w }} {{ r }} L{{ w }} {{ h }} Z"></path>
+                        <line class="dim-line" x1="0" y1="{{ h + 42 }}" x2="{{ w }}" y2="{{ h + 42 }}" marker-start="url(#gArrow{{ loop.index }})" marker-end="url(#gArrow{{ loop.index }})"></line>
+                        <line class="ext-line" x1="0" y1="{{ h + 14 }}" x2="0" y2="{{ h + 58 }}"></line>
+                        <line class="ext-line" x1="{{ w }}" y1="{{ h + 14 }}" x2="{{ w }}" y2="{{ h + 58 }}"></line>
+                        <text x="{{ w / 2 }}" y="{{ h + 72 }}">{{ item.width }}</text>
+                        <line class="dim-line" x1="-44" y1="{{ r }}" x2="-44" y2="{{ h }}" marker-start="url(#gArrow{{ loop.index }})" marker-end="url(#gArrow{{ loop.index }})"></line>
+                        <line class="ext-line" x1="-64" y1="{{ r }}" x2="0" y2="{{ r }}"></line>
+                        <line class="ext-line" x1="-64" y1="{{ h }}" x2="0" y2="{{ h }}"></line>
+                        <text x="-60" y="{{ (h + r) / 2 }}" transform="rotate(-90 -60 {{ (h + r) / 2 }})">{{ item.side_h }}</text>
+                        <line class="dim-line" x1="{{ w + 48 }}" y1="0" x2="{{ w + 48 }}" y2="{{ h }}" marker-start="url(#gArrow{{ loop.index }})" marker-end="url(#gArrow{{ loop.index }})"></line>
+                        <line class="ext-line" x1="{{ w }}" y1="0" x2="{{ w + 68 }}" y2="0"></line>
+                        <line class="ext-line" x1="{{ w }}" y1="{{ h }}" x2="{{ w + 68 }}" y2="{{ h }}"></line>
+                        <text x="{{ w + 64 }}" y="{{ h / 2 }}" transform="rotate(-90 {{ w + 64 }} {{ h / 2 }})">{{ item.total_h }}</text>
+                        <line class="dim-line" x1="{{ w / 2 }}" y1="{{ r }}" x2="{{ w / 2 + r * q }}" y2="{{ r - r * q }}" marker-end="url(#gArrow{{ loop.index }})"></line>
+                        <text x="{{ w / 2 + r * q + 34 }}" y="{{ r - r * q - 34 }}" transform="rotate(-45 {{ w / 2 + r * q + 34 }} {{ r - r * q - 34 }})">R{{ item.radius }}</text>
+                    </svg>
+                    {% endif %}
+                </div>
+                <div class="glass-caption">
+                    <strong>{{ item.label }}</strong>
+                    <span>{{ item.source_type }} / {{ item.note }}</span>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="empty">这个图纸里没有可生成玻璃尺寸的洞口板件。</div>
+        {% endif %}
+    </div>
+</section>
+
+<script src="/static/html2canvas.min.js?v=2026070307"></script>
+<script>
+async function copyGlassSheet() {
+    try {
+        if (!navigator.clipboard || !window.ClipboardItem) {
+            alert("当前浏览器暂不支持直接复制，请使用截图或打印。");
+            return;
+        }
+        const canvas = await html2canvas(document.getElementById("glassSheet"), {
+            scale: 2,
+            backgroundColor: "#ffffff",
+            useCORS: true
+        });
+        canvas.toBlob(async blob => {
+            await navigator.clipboard.write([new ClipboardItem({"image/png": blob})]);
+            alert("玻璃尺寸图片已复制。");
+        }, "image/png");
+    } catch (error) {
+        alert("复制失败，请使用截图或打印。");
+    }
+}
+</script>
+{% endblock %}

@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}垭口套打印 - 铝铝顺{% endblock %}
+{% block content %}
+<div class="page-head">
+    <div>
+        <h1>垭口套生产单</h1>
+        <p>这里只管理垭口套生产单；雕刻与弯圆图纸请到“雕弯打印”。</p>
+    </div>
+    <div class="head-actions">
+        <a class="btn" href="/drawing-prints">雕弯打印</a>
+        <button class="primary" type="submit" form="batchPrintForm" formtarget="_blank">批量打印选中</button>
+    </div>
+</div>
+
+<section class="panel">
+    <form class="toolbar" method="get" action="/prints">
+        <input name="q" value="{{ q }}" placeholder="搜索顾客 / 单号 / 材型 / 颜色">
+        <select name="status">
+            <option value="" {% if not status %}selected{% endif %}>全部状态</option>
+            <option value="unprinted" {% if status == 'unprinted' %}selected{% endif %}>未打印</option>
+            <option value="printed" {% if status == 'printed' %}selected{% endif %}>已打印</option>
+        </select>
+        <button type="submit">筛选</button>
+        <a class="btn" href="/prints">重置</a>
+    </form>
+</section>
+
+<form id="batchPrintForm" method="get" action="/prints/batch">
+    <section class="panel">
+        {% if orders %}
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th class="w-check">选择</th>
+                    <th class="w-order">单号</th>
+                    <th>顾客</th>
+                    <th>材型</th>
+                    <th>颜色</th>
+                    <th class="w-num">数量</th>
+                    <th class="w-money">价格</th>
+                    <th class="w-status">状态</th>
+                    <th class="w-action">生产单</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for o in orders %}
+                <tr>
+                    <td><input type="checkbox" name="item" value="order:{{ o.id }}"></td>
+                    <td><a href="/orders/{{ o.id }}">{{ o.order_no }}</a></td>
+                    <td>{{ o.customer_name or '-' }}</td>
+                    <td>{{ o.material_code or '' }} {{ o.material_name or '-' }}</td>
+                    <td>{{ o.material_color or '-' }}</td>
+                    <td>{{ o.quantity }}</td>
+                    <td>¥{{ "%.2f"|format(o.total_amount or 0) }}</td>
+                    <td><span class="status {{ 'ok' if o.printed_at else '' }}">{{ '已打印' if o.printed_at else '未打印' }}</span></td>
+                    <td><a href="/orders/{{ o.id }}/issue#productionDoc">打开</a></td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <div class="empty">没有符合条件的垭口套生产单。</div>
+        {% endif %}
+    </section>
+</form>
+{% endblock %}

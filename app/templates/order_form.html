@@ -1,0 +1,306 @@
+{% extends "base.html" %}
+{% block title %}新建垭口套订单 - 铝铝顺{% endblock %}
+{% block content %}
+<div class="page-head">
+    <div>
+        <h1>新建垭口套订单</h1>
+        <p>客户可直接输入新姓名；墙厚匹配型材后，大面宽和单价仍可手动修改。</p>
+    </div>
+    <a class="btn" href="/orders">返回垭口套订单</a>
+</div>
+
+<section class="panel">
+    <form method="post" onsubmit="return validateOrderForm()">
+        <div class="form-section-title">客户与产品</div>
+        <div class="form-grid">
+            <div class="form-line customer-picker">
+                <label>客户姓名</label>
+                <input id="customer_name" name="customer_name" autocomplete="off" required placeholder="输入客户姓名">
+                <input type="hidden" id="customer_id" name="customer_id">
+                <div id="customer_suggestions" class="suggestions"></div>
+            </div>
+
+            <div class="form-line">
+                <label>产品类型</label>
+                <select id="product_type" name="product_type" required>
+                    {% for t in product_types %}
+                    <option value="{{ t }}" {% if t == '三边垭口套' %}selected{% endif %}>{{ t }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="form-line">
+                <label>数量</label>
+                <input id="quantity" name="quantity" type="number" value="1" min="1" required>
+            </div>
+
+            <div class="form-line">
+                <label>看面</label>
+                <select id="face_view_mm" name="face_view_mm" required>
+                    <option value="26">26看面</option>
+                    <option value="30">30看面</option>
+                </select>
+            </div>
+
+            <div class="form-line">
+                <label>包套方式</label>
+                <select id="package_type" name="package_type" required>
+                    <option value="双包">双包</option>
+                    <option value="单包">单包</option>
+                </select>
+            </div>
+
+            <div class="form-line">
+                <label>墙厚 mm</label>
+                <input id="wall_thickness_mm" name="wall_thickness_mm" type="number" required>
+            </div>
+
+            <div class="form-line">
+                <label>尺寸类型</label>
+                <select name="dimension_type">
+                    <option value="内口含筋">内口含筋</option>
+                    <option value="边到边">边到边</option>
+                </select>
+            </div>
+
+            <div class="form-line">
+                <label>交货时间</label>
+                <input name="delivery_date" type="date" value="{{ default_delivery_date }}">
+            </div>
+        </div>
+
+        <div class="form-section-title">自动匹配规格</div>
+        <div class="form-grid">
+            <div class="form-line">
+                <label>匹配到的型材规格</label>
+                <input id="match_display" value="" placeholder="输入墙厚后自动匹配" readonly>
+                <input type="hidden" id="material_id" name="material_id">
+            </div>
+
+            <div class="form-line">
+                <label>大面宽 mm</label>
+                <input id="matched_main_width_mm" name="matched_main_width_mm" type="number" placeholder="自动填入后可改" required>
+            </div>
+
+            <div class="form-line">
+                <label>本单单价 元/米</label>
+                <input id="unit_price_snapshot" name="unit_price_snapshot" type="number" step="0.01" placeholder="自动填入后可改" required>
+            </div>
+        </div>
+
+        <div class="form-section-title">尺寸</div>
+        <div class="form-grid">
+            <div class="form-line" id="width_line">
+                <label id="width_label">宽度 mm</label>
+                <input id="width_mm" name="width_mm" type="number" min="0" required>
+            </div>
+
+            <div class="form-line">
+                <label id="height_label">高度 mm</label>
+                <input id="height_mm" name="height_mm" type="number" min="1" required>
+                <div id="dimension_hint" class="field-help">三边按两条长边加一条宽边计算。</div>
+            </div>
+
+            <div class="calc-box">
+                <div><span>单套长度</span><b id="unit_length">0</b> 米</div>
+                <div><span>总米数</span><b id="total_length">0</b> 米</div>
+                <div><span>材料费</span><b id="material_amount">¥0.00</b></div>
+                <div class="final"><span>预计总价</span><b id="total_amount">¥0.00</b></div>
+            </div>
+        </div>
+
+        <div class="form-section-title">备注</div>
+        <div class="form-grid one">
+            <div class="form-line">
+                <label>客户备注</label>
+                <textarea name="customer_note"></textarea>
+            </div>
+
+            <div class="form-line">
+                <label>生产备注</label>
+                <textarea name="production_note"></textarea>
+            </div>
+        </div>
+
+        <div class="form-actions">
+            <button type="submit">保存并出单</button>
+            <a class="btn" href="/orders">取消</a>
+        </div>
+    </form>
+</section>
+
+<script>
+let customerTimer = null;
+
+function num(id) {
+    const el = document.getElementById(id);
+    if (!el) return 0;
+    const v = parseFloat(el.value);
+    return isNaN(v) ? 0 : v;
+}
+
+function lengthByType(productType, width, height) {
+    if (productType === "单边垭口套") return height / 1000;
+    if (productType === "双边垭口套") return (height * 2) / 1000;
+    if (productType === "四边垭口套") return (height * 2 + width * 2) / 1000;
+    return (height * 2 + width) / 1000;
+}
+
+function widthRequiredByType(productType) {
+    return productType === "三边垭口套" || productType === "四边垭口套";
+}
+
+function updateDimensionFields() {
+    const productType = document.getElementById("product_type").value;
+    const widthLine = document.getElementById("width_line");
+    const widthInput = document.getElementById("width_mm");
+    const widthLabel = document.getElementById("width_label");
+    const heightLabel = document.getElementById("height_label");
+    const hint = document.getElementById("dimension_hint");
+    const needsWidth = widthRequiredByType(productType);
+
+    heightLabel.textContent = needsWidth ? "高度 mm" : "长度 mm";
+    widthLabel.textContent = "宽度 mm";
+    widthLine.style.display = needsWidth ? "" : "none";
+    widthInput.required = needsWidth;
+
+    if (!needsWidth) {
+        widthInput.value = "0";
+    }
+
+    if (productType === "单边垭口套") {
+        hint.textContent = "单边只输入一条长度，宽度不参与计算。";
+    } else if (productType === "双边垭口套") {
+        hint.textContent = "双边只输入单边长度，系统按两条同长边计算。";
+    } else if (productType === "四边垭口套") {
+        hint.textContent = "四边按两条高加两条宽计算。";
+    } else {
+        hint.textContent = "三边按两条高加一条宽计算。";
+    }
+
+    calcPrice();
+}
+
+async function searchCustomers() {
+    const input = document.getElementById("customer_name");
+    const box = document.getElementById("customer_suggestions");
+    const q = input.value.trim();
+
+    document.getElementById("customer_id").value = "";
+
+    if (!q) {
+        box.innerHTML = "";
+        box.style.display = "none";
+        return;
+    }
+
+    const resp = await fetch(`/api/customers/search?q=${encodeURIComponent(q)}`);
+    const data = await resp.json();
+
+    if (!data.ok || !data.customers.length) {
+        box.innerHTML = `<div class="suggestion muted">没有找到，将按新客户保存</div>`;
+        box.style.display = "block";
+        return;
+    }
+
+    box.innerHTML = data.customers.map(c => `
+        <div class="suggestion" data-id="${c.id}" data-name="${c.name}">
+            ${c.name}
+        </div>
+    `).join("");
+
+    box.style.display = "block";
+
+    box.querySelectorAll(".suggestion[data-id]").forEach(item => {
+        item.addEventListener("click", () => {
+            document.getElementById("customer_id").value = item.dataset.id;
+            input.value = item.dataset.name;
+            box.innerHTML = "";
+            box.style.display = "none";
+        });
+    });
+}
+
+async function matchMaterial() {
+    const face = document.getElementById("face_view_mm").value;
+    const pkg = document.getElementById("package_type").value;
+    const wall = document.getElementById("wall_thickness_mm").value;
+
+    if (!face || !pkg || !wall) return;
+
+    const resp = await fetch(`/api/materials/match?face_view_mm=${encodeURIComponent(face)}&package_type=${encodeURIComponent(pkg)}&wall_thickness_mm=${encodeURIComponent(wall)}`);
+    const data = await resp.json();
+
+    if (!data.ok) {
+        document.getElementById("match_display").value = "未找到匹配规格";
+        document.getElementById("material_id").value = "";
+        return;
+    }
+
+    const m = data.material;
+    const code = m.code ? `编号${m.code} / ` : "";
+    document.getElementById("match_display").value = `${code}${m.name} ${m.color || ''}（适配墙厚 ${m.fit_wall_min_mm}-${m.fit_wall_max_mm}）`;
+    document.getElementById("material_id").value = m.id;
+    document.getElementById("matched_main_width_mm").value = m.main_width_mm;
+    document.getElementById("unit_price_snapshot").value = Number(m.unit_price || 0).toFixed(2);
+    calcPrice();
+}
+
+function calcPrice() {
+    const productType = document.getElementById("product_type").value;
+    const width = widthRequiredByType(productType) ? num("width_mm") : 0;
+    const height = num("height_mm");
+    const quantity = Math.max(num("quantity"), 1);
+    const unitPrice = num("unit_price_snapshot");
+
+    const unitLength = lengthByType(productType, width, height);
+    const totalLength = unitLength * quantity;
+    const materialAmount = totalLength * unitPrice;
+
+    document.getElementById("unit_length").textContent = unitLength.toFixed(3);
+    document.getElementById("total_length").textContent = totalLength.toFixed(3);
+    document.getElementById("material_amount").textContent = "¥" + materialAmount.toFixed(2);
+    document.getElementById("total_amount").textContent = "¥" + materialAmount.toFixed(2);
+}
+
+function validateOrderForm() {
+    if (!document.getElementById("customer_name").value.trim()) {
+        alert("请输入客户姓名");
+        return false;
+    }
+    if (!document.getElementById("material_id").value) {
+        alert("还没有匹配到型材规格，请先在型材规格中新增对应墙厚范围，或调整墙厚。");
+        return false;
+    }
+    const productType = document.getElementById("product_type").value;
+    if (!widthRequiredByType(productType)) {
+        document.getElementById("width_mm").value = "0";
+    } else if (num("width_mm") <= 0) {
+        alert("请输入宽度");
+        return false;
+    }
+    if (num("height_mm") <= 0) {
+        alert(widthRequiredByType(productType) ? "请输入高度" : "请输入长度");
+        return false;
+    }
+    return true;
+}
+
+document.getElementById("customer_name").addEventListener("input", () => {
+    clearTimeout(customerTimer);
+    customerTimer = setTimeout(searchCustomers, 180);
+});
+
+["face_view_mm", "package_type", "wall_thickness_mm"].forEach(id => {
+    document.getElementById(id).addEventListener("input", matchMaterial);
+});
+
+document.getElementById("product_type").addEventListener("change", updateDimensionFields);
+
+["width_mm", "height_mm", "quantity", "unit_price_snapshot"].forEach(id => {
+    document.getElementById(id).addEventListener("input", calcPrice);
+});
+
+updateDimensionFields();
+</script>
+{% endblock %}

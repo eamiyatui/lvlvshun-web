@@ -1,0 +1,2605 @@
+{% extends "base.html" %}
+{% block title %}雕刻与弯圆 - 铝铝顺{% endblock %}
+{% block content %}
+<div class="page-head">
+    <div>
+        <h1>雕刻与弯圆</h1>
+    </div>
+    <div class="head-actions">
+        <button type="button" class="primary" onclick="saveDrawingOrder()">出单保存</button>
+        <button type="button" onclick="copyPaper()">复制图片</button>
+        <button type="button" onclick="downloadPaper()">下载图片</button>
+        <button type="button" onclick="printPaper()">打印</button>
+        <a class="btn" href="/drawing-prints">雕弯打印</a>
+    </div>
+</div>
+
+<section class="drawing-workbench">
+    <aside class="drawing-controls panel">
+        <div class="drawing-tabs" role="tablist">
+            <button type="button" class="active" data-category="panel">铝塑板</button>
+            <button type="button" data-category="grid">格条</button>
+            <button type="button" data-category="frame">外框</button>
+            <button type="button" data-category="fixed">固定</button>
+        </div>
+
+        <div id="panelControls">
+            <div class="form-section-title">铝塑板</div>
+            <div class="form-grid one compact">
+                <div class="form-line">
+                    <label>材质</label>
+                    <select id="materialName"></select>
+                </div>
+                <div class="form-line">
+                    <label>下级类型</label>
+                    <select id="boardType">
+                        <option value="standard">标准（上圆）</option>
+                        <option value="square">无圆</option>
+                        <option value="track">轨道（两头圆）</option>
+                        <option value="doubleRound">双圆头</option>
+                        <option value="holes">圆/方孔</option>
+                        <option value="offsetArch">偏圆洞</option>
+                        <option value="horn">羊角</option>
+                        <option value="small">小板</option>
+                    </select>
+                </div>
+                <div class="form-line two-cols">
+                    <div>
+                        <label>总宽</label>
+                        <input id="totalW" type="number" value="688" min="1">
+                    </div>
+                    <div id="heightField">
+                        <label id="heightLabel">总高</label>
+                        <input id="totalH" type="number" value="2053" min="1">
+                    </div>
+                </div>
+                <div class="form-line three-cols panel-extra-field">
+                    <div>
+                        <label>内缩</label>
+                        <input id="inset" type="number" value="115" min="0">
+                    </div>
+                    <div class="standard-gap-field">
+                        <label>上距</label>
+                        <input id="topGap" type="number" value="150" min="0">
+                    </div>
+                    <div class="standard-gap-field">
+                        <label>下距</label>
+                        <input id="bottomGap" type="number" value="650" min="0">
+                    </div>
+                </div>
+
+                <div id="hornFields" class="sub-fields" hidden>
+                    <div class="form-line three-cols">
+                        <div>
+                            <label>上距</label>
+                            <input id="hornTopGap" type="number" value="60" min="0" step="0.5">
+                        </div>
+                        <div>
+                            <label>次高</label>
+                            <input id="hornSubHeight" type="number" value="404" min="1" step="0.5">
+                        </div>
+                        <div>
+                            <label>脚宽</label>
+                            <input id="hornFoot" type="number" value="0" min="0" step="0.5">
+                        </div>
+                    </div>
+                </div>
+
+                <div id="holeFields" class="sub-fields" hidden>
+                    <div class="form-line three-cols">
+                        <div>
+                            <label>孔形</label>
+                            <select id="holeShape">
+                                <option value="circle">圆孔</option>
+                                <option value="square">方孔</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label>数量</label>
+                            <input id="holeCount" type="number" value="3" min="1" step="1">
+                        </div>
+                        <div>
+                            <label>孔尺寸</label>
+                            <input id="holeSize" type="number" value="90" min="1" step="0.5">
+                        </div>
+                    </div>
+                    <label class="check-line">
+                        <input id="holeCenter" type="checkbox">
+                        <span>水平居中</span>
+                    </label>
+                    <div class="form-line three-cols">
+                        <div>
+                            <label>首孔上距</label>
+                            <input id="holeTop" type="number" value="167" min="0" step="0.5">
+                        </div>
+                        <div>
+                            <label>首孔左距</label>
+                            <input id="holeLeft" type="number" value="520" min="0" step="0.5">
+                        </div>
+                        <div>
+                            <label>孔间距</label>
+                            <input id="holeGap" type="number" value="25" min="0" step="0.5">
+                        </div>
+                    </div>
+                </div>
+
+                <div id="offsetArchFields" class="sub-fields" hidden>
+                    <div class="form-line three-cols">
+                        <div>
+                            <label>外圆半径</label>
+                            <input id="archRadius" type="number" value="669" min="1" step="0.5">
+                        </div>
+                        <div>
+                            <label>统一内缩</label>
+                            <input id="archInset" type="number" value="103" min="0" step="0.5">
+                        </div>
+                        <div>
+                            <label>下距</label>
+                            <input id="archBottomGap" type="number" value="103" min="0" step="0.5">
+                        </div>
+                    </div>
+                </div>
+
+                <div id="doubleRoundFields" class="sub-fields" hidden>
+                    <label class="check-line compact-check">
+                        <input id="doubleRoundSymmetric" type="checkbox" checked>
+                        <span>对称</span>
+                    </label>
+                    <div class="form-line three-cols">
+                        <div>
+                            <label>上距</label>
+                            <input id="doubleRoundTopGap" type="number" value="150" min="0" step="0.5">
+                        </div>
+                        <div id="doubleRoundBottomGapField" hidden>
+                            <label>下距</label>
+                            <input id="doubleRoundBottomGap" type="number" value="150" min="0" step="0.5">
+                        </div>
+                        <div>
+                            <label>中间距</label>
+                            <input id="doubleRoundGap" type="number" value="200" min="0" step="0.5">
+                        </div>
+                    </div>
+                    <div class="form-line" id="doubleRoundTopLengthField">
+                        <label>上窗长（半圆+矩形）</label>
+                        <input id="doubleRoundTopLength" type="number" value="0" min="1" step="0.5">
+                        <div class="field-help">勾选对称后上下窗口自动一致；取消后可单独调整上窗长。</div>
+                    </div>
+                    <div class="field-help">
+                        圆头按总宽和内缩自动生成。
+                    </div>
+                </div>
+
+                <label class="check-line panel-extra-field">
+                    <input id="hasGridBars" type="checkbox">
+                    <span>带格条</span>
+                </label>
+
+                <div id="panelGridFields" class="sub-fields panel-extra-field" hidden>
+                    <div class="form-line">
+                        <label>格条类型</label>
+                        <select id="panelGridType"></select>
+                    </div>
+                </div>
+
+                <label class="check-line panel-extra-field">
+                    <input id="hasLock" type="checkbox">
+                    <span>带锁孔</span>
+                </label>
+
+                <div id="lockFields" class="form-line four-cols lock-fields panel-extra-field">
+                    <div>
+                        <label>方向</label>
+                        <select id="lockSide">
+                            <option value="right">右</option>
+                            <option value="left">左</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label>锁孔宽</label>
+                        <input id="lockW" type="number" value="88" min="1">
+                    </div>
+                    <div>
+                        <label>锁孔高</label>
+                        <input id="lockH" type="number" value="90" min="1">
+                    </div>
+                    <div>
+                        <label>下距离</label>
+                        <input id="lockBottom" type="number" value="910" min="0">
+                    </div>
+                </div>
+                <div class="form-line two-cols">
+                    <div>
+                        <label>单块单号</label>
+                        <input id="boardNo" placeholder="可不填">
+                    </div>
+                    <div>
+                        <label>数量（块）</label>
+                        <input id="boardQty" type="number" value="1" min="1" step="1">
+                    </div>
+                </div>
+            </div>
+
+            <div class="drawing-action-row">
+                <button type="button" class="primary" onclick="addBoard()">生成一块</button>
+                <button type="button" onclick="updateSelectedBoard()">更新选中</button>
+                <button type="button" onclick="deleteSelectedBoard()">删除选中</button>
+                <button type="button" onclick="autoLayoutBoards()">自动排版</button>
+                <button type="button" class="primary" onclick="saveDrawingOrder()">出单保存</button>
+            </div>
+        </div>
+
+        <div id="gridControls" hidden>
+            <div class="form-section-title">格条</div>
+            <div class="form-grid one compact">
+                <div class="form-line">
+                    <label>格条类型</label>
+                    <select id="gridType"></select>
+                </div>
+                <div class="form-line">
+                    <label>单号</label>
+                    <input id="gridNo" placeholder="可不填">
+                </div>
+                <div class="form-line">
+                    <label>对数</label>
+                    <input id="gridQty" type="number" value="1" min="1" step="1">
+                </div>
+                <div class="form-line three-cols">
+                    <div>
+                        <label>弧宽</label>
+                        <input id="gridW" type="number" value="723" min="1">
+                    </div>
+                    <div>
+                        <label>弧高</label>
+                        <input id="gridRise" type="number" value="361.5" min="1" step="0.5">
+                    </div>
+                    <div>
+                        <label>两边留长</label>
+                        <input id="gridSide" type="number" value="0" min="0">
+                    </div>
+                </div>
+            </div>
+
+            <div class="drawing-action-row">
+                <button type="button" class="primary" onclick="addGridArc()">生成格条</button>
+                <button type="button" onclick="updateSelectedBoard()">更新选中</button>
+                <button type="button" onclick="deleteSelectedBoard()">删除选中</button>
+                <button type="button" onclick="autoLayoutBoards()">自动排版</button>
+                <button type="button" class="primary" onclick="saveDrawingOrder()">出单保存</button>
+            </div>
+        </div>
+
+        <div id="profileControls" hidden>
+            <div class="form-section-title"><span id="profileTitle">型材</span></div>
+            <div class="form-grid one compact">
+                <div class="form-line">
+                    <label>型材</label>
+                    <select id="profileMaterial"></select>
+                </div>
+                <div class="form-line">
+                    <label>单号</label>
+                    <input id="profileNo" placeholder="可不填">
+                </div>
+                <div class="form-line">
+                    <label>数量（支）</label>
+                    <input id="profileQty" type="number" value="1" min="1" step="1">
+                </div>
+                <div class="form-line three-cols">
+                    <div>
+                        <label>弧宽</label>
+                        <input id="profileW" type="number" value="723" min="1">
+                    </div>
+                    <div>
+                        <label>弧高</label>
+                        <input id="profileRise" type="number" value="361.5" min="1" step="0.5">
+                    </div>
+                    <div>
+                        <label>两边留长</label>
+                        <input id="profileSide" type="number" value="0" min="0">
+                    </div>
+                </div>
+                <label id="profileAssemblyLine" class="check-line" hidden>
+                    <input id="profileAssembly" type="checkbox">
+                    <span>组装（+60元）</span>
+                </label>
+            </div>
+
+            <div class="drawing-action-row">
+                <button type="button" class="primary" onclick="addProfileArc()">生成型材</button>
+                <button type="button" onclick="updateSelectedBoard()">更新选中</button>
+                <button type="button" onclick="deleteSelectedBoard()">删除选中</button>
+                <button type="button" onclick="autoLayoutBoards()">自动排版</button>
+                <button type="button" class="primary" onclick="saveDrawingOrder()">出单保存</button>
+            </div>
+        </div>
+
+        <div id="commonDrawingControls" class="drawing-common-fields">
+            <div class="form-section-title">本单信息</div>
+            <div class="form-grid one compact">
+                <div class="form-line">
+                    <label>客户 / 店铺</label>
+                    <input id="customerId" type="hidden">
+                    <input id="shopName" value="绵阳俊杰" autocomplete="off">
+                    <div id="customerSuggestions" class="customer-suggestions" hidden></div>
+                </div>
+                <div class="form-line">
+                    <label>本单单号</label>
+                    <input id="drawingOrderNo" placeholder="可不填">
+                </div>
+                <div class="form-line">
+                    <label>颜色</label>
+                    <select id="colorName">
+                        {% for color in drawing_colors %}
+                        <option value="{{ color }}" {% if color == '法兰白' %}selected{% endif %}>{{ color }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="form-line">
+                    <label>红字备注</label>
+                    <input id="boardRemark" list="boardRemarkOptions" placeholder="例如：顾客自带材料">
+                    <datalist id="boardRemarkOptions">
+                        <option value="顾客自带材料"></option>
+                        <option value="顾客自带板子"></option>
+                        <option value="顾客自带格条"></option>
+                        <option value="顾客自带型材"></option>
+                    </datalist>
+                </div>
+                <div class="form-line">
+                    <label>优惠价格</label>
+                    <input id="discountPrice" type="number" min="0" step="0.01" placeholder="不填则自动计价">
+                </div>
+            </div>
+        </div>
+    </aside>
+
+    <div class="drawing-preview">
+        <div class="drawing-stage">
+            <div class="paper-scroll">
+                <div id="paper" class="a4-paper">
+                <div id="plotArea" class="plot-area"></div>
+
+                <aside class="paper-side">
+                    <div class="side-block shop-block">
+                        <strong>店铺：</strong>
+                        <span id="paperShop">绵阳俊杰</span>
+                    </div>
+                    <div class="side-block">
+                        <strong>下单时间：</strong>
+                        <span id="paperDate">{{ today }}</span>
+                    </div>
+                    <div class="side-block">
+                        <strong>型材：</strong>
+                        <span id="paperMaterial">8MM铝塑板</span>
+                    </div>
+                    <div class="side-block">
+                        <strong>数量：</strong>
+                        <span id="paperQty">0块</span>
+                    </div>
+                    <div class="side-block measure-block">
+                        <span>弧形测量<br>为外角测量</span>
+                    </div>
+                    <div class="brand-stamp">铝铝顺</div>
+                </aside>
+
+                <div class="paper-bottom">
+                    <div>
+                        <strong>加工含材料费：</strong>
+                        <span id="paperFee">0元</span>
+                    </div>
+                    <div>
+                        <strong>合计：</strong>
+                        <span id="paperTotal">0元</span>
+                    </div>
+                    <div class="bottom-note">
+                        <strong>备注：</strong>
+                        <span>一切尺寸颜色<br>以下单图纸为准</span>
+                    </div>
+                    <div>
+                        <strong>付款时间：</strong>
+                    </div>
+                </div>
+                </div>
+            </div>
+            <aside class="drawing-quote-side panel">
+                <div class="form-section-title">本次金额明细</div>
+                <div id="quoteBox" class="quote-box"></div>
+            </aside>
+        </div>
+    </div>
+</section>
+
+<script src="/static/html2canvas.min.js?v=2026070307"></script>
+<script>
+const todayText = "{{ today }}";
+const DEFAULT_PRICES = {{ drawing_defaults | tojson }};
+const DRAWING_MATERIALS = {{ drawing_materials | tojson }};
+let boards = [];
+let selectedId = null;
+let dragState = null;
+let nextBoardId = 1;
+let hornSyncing = false;
+let customerSearchTimer = null;
+let currentPrices = Object.assign({}, DEFAULT_PRICES);
+let currentCustomerPriceLabel = "默认价格";
+let activeCustomerDrawingPrice = null;
+let activeProfileCategory = "frame";
+
+const typeLabels = {
+    standard: "标准",
+    square: "无圆",
+    track: "轨道",
+    doubleRound: "双圆头",
+    holes: "圆/方孔",
+    offsetArch: "偏圆洞",
+    horn: "羊角",
+    small: "小板"
+};
+
+const GRID_TYPES = {
+    grid13: {label: "13*13格条"},
+    euro: {label: "欧式格条"},
+    triangle: {label: "三角菱形格条"}
+};
+
+const PROFILE_TYPES = {
+    frame: {label: "25内带边", title: "外框"},
+    fixed: {label: "4016光启", title: "固定"}
+};
+
+const els = {};
+const PREFERRED_BOARD_SCALE = 0.18;
+const MIN_SINGLE_FIT_SCALE = 0.08;
+const AUTO_LAYOUT_MARGIN = 22;
+
+function initDrawingTool() {
+    [
+        "customerId", "shopName", "customerSuggestions", "drawingOrderNo", "materialName", "colorName", "discountPrice",
+        "boardType", "boardNo", "boardQty", "boardRemark", "totalW", "totalH", "heightField", "heightLabel",
+        "inset", "topGap", "bottomGap", "hornFields", "hornTopGap", "hornSubHeight", "hornFoot",
+        "holeFields", "holeShape", "holeCount", "holeSize", "holeTop", "holeLeft", "holeGap", "holeCenter",
+        "offsetArchFields", "archRadius", "archInset", "archBottomGap",
+        "doubleRoundFields", "doubleRoundSymmetric", "doubleRoundTopGap", "doubleRoundBottomGapField", "doubleRoundBottomGap", "doubleRoundGap", "doubleRoundTopLengthField", "doubleRoundTopLength",
+        "hasGridBars", "panelGridFields", "panelGridType", "hasLock", "lockSide", "lockW", "lockH", "lockBottom", "lockFields",
+        "gridControls", "gridType", "gridNo", "gridQty", "gridW", "gridRise", "gridSide",
+        "profileControls", "profileTitle", "profileMaterial", "profileNo", "profileQty", "profileW", "profileRise", "profileSide", "profileAssemblyLine", "profileAssembly",
+        "paperShop", "paperDate", "paperMaterial", "paperQty", "paperFee", "paperTotal",
+        "plotArea", "quoteBox"
+    ].forEach(id => els[id] = document.getElementById(id));
+
+    document.querySelectorAll(".drawing-tabs button").forEach(btn => {
+        btn.addEventListener("click", () => switchCategory(btn.dataset.category));
+    });
+
+    document.querySelectorAll(".drawing-controls input, .drawing-controls select").forEach(input => {
+        input.addEventListener("input", syncPaper);
+        input.addEventListener("change", syncPaper);
+    });
+
+    els.boardType.addEventListener("change", updatePanelToggles);
+    els.hasGridBars.addEventListener("change", updatePanelToggles);
+    els.hasLock.addEventListener("change", updatePanelToggles);
+    els.holeShape.addEventListener("change", updatePanelToggles);
+    els.holeCount.addEventListener("input", updatePanelToggles);
+    els.holeCenter.addEventListener("change", updatePanelToggles);
+    els.doubleRoundSymmetric.addEventListener("change", updatePanelToggles);
+    ["totalW", "totalH", "inset", "doubleRoundTopGap", "doubleRoundBottomGap", "doubleRoundGap"].forEach(id => {
+        if (els[id]) els[id].addEventListener("input", syncDoubleRoundControls);
+    });
+    els.hornTopGap.addEventListener("input", () => syncHornPair("top"));
+    els.hornSubHeight.addEventListener("input", () => syncHornPair("sub"));
+    els.totalW.addEventListener("input", () => syncHornPair("top"));
+    els.hornFoot.addEventListener("input", () => syncHornPair("top"));
+    els.shopName.addEventListener("input", onCustomerInput);
+    els.materialName.addEventListener("change", () => {
+        refreshCurrentPrices();
+        renderAll();
+    });
+    els.colorName.addEventListener("change", () => {
+        refreshCurrentPrices();
+        renderAll();
+    });
+    els.shopName.addEventListener("blur", () => setTimeout(() => {
+        els.customerSuggestions.hidden = true;
+    }, 180));
+
+    document.addEventListener("pointermove", onPointerMove);
+    document.addEventListener("pointerup", endDrag);
+
+    updatePanelToggles();
+    refreshCurrentPrices();
+    renderAll();
+}
+
+function switchCategory(category) {
+    document.querySelectorAll(".drawing-tabs button").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.category === category);
+    });
+    document.getElementById("panelControls").hidden = category !== "panel";
+    document.getElementById("gridControls").hidden = category !== "grid";
+    document.getElementById("profileControls").hidden = category !== "frame" && category !== "fixed";
+    if (category === "frame" || category === "fixed") {
+        activeProfileCategory = category;
+        syncProfileControls();
+    }
+}
+
+
+
+
+function readNumber(id, fallback) {
+    const value = parseFloat(els[id].value);
+    return Number.isFinite(value) ? value : fallback;
+}
+
+function readQuantity(id) {
+    const value = Math.floor(readNumber(id, 1));
+    return Number.isFinite(value) && value > 0 ? value : 1;
+}
+
+function itemQuantity(item) {
+    const value = Math.floor(Number(item && (item.quantity ?? item.qty ?? 1)));
+    return Number.isFinite(value) && value > 0 ? value : 1;
+}
+
+function hornRadiusFromForm() {
+    const width = Math.max(readNumber("totalW", 1), 1);
+    const foot = Math.max(readNumber("hornFoot", 0), 0);
+    return Math.max((width - foot * 2) / 2, 1);
+}
+
+function syncHornPair(source) {
+    if (hornSyncing || els.boardType.value !== "horn") return;
+    hornSyncing = true;
+    const r = hornRadiusFromForm();
+    if (source === "sub") {
+        const sub = Math.max(readNumber("hornSubHeight", r), r);
+        els.hornTopGap.value = trimNumber(Math.max(sub - r, 0));
+    } else {
+        const top = Math.max(readNumber("hornTopGap", 0), 0);
+        els.hornSubHeight.value = trimNumber(top + r);
+    }
+    hornSyncing = false;
+    syncPaper();
+}
+
+function onCustomerInput() {
+    els.customerId.value = "";
+    applyCustomerPrice(null);
+    clearTimeout(customerSearchTimer);
+    const q = els.shopName.value.trim();
+    if (!q) {
+        els.customerSuggestions.hidden = true;
+        els.customerSuggestions.innerHTML = "";
+        return;
+    }
+    customerSearchTimer = setTimeout(() => searchCustomers(q), 160);
+}
+
+function drawingMaterialByName(name) {
+    return DRAWING_MATERIALS.find(item => item.name === name) || null;
+}
+
+function priceFromMaterial(material, fallback, colorName) {
+    return materialBaseUnitPrice(material, fallback) + materialColorExtra(material, colorName);
+}
+
+function materialBaseUnitPrice(material, fallback) {
+    return Number(material?.unit_price ?? fallback ?? 0);
+}
+
+function materialColorExtra(material, colorName) {
+    if (!material) return 0;
+    const color = colorName ?? (els.colorName ? els.colorName.value : "");
+    const colorPrices = material.color_prices || {};
+    return Number(colorPrices[color] ?? 0);
+}
+
+function catalogDefaultPrices() {
+    const boardMaterial = drawingMaterialByName(els.materialName ? els.materialName.value : "8MM铝塑板");
+    const gridMaterial = drawingMaterialByName("13*13格条");
+    return {
+        board_material_price: materialBaseUnitPrice(boardMaterial, DEFAULT_PRICES.board_material_price),
+        grid_material_price: materialBaseUnitPrice(gridMaterial, DEFAULT_PRICES.grid_material_price),
+        board_process_price: Number(boardMaterial?.process_price ?? DEFAULT_PRICES.board_process_price),
+        grid_process_price: Number(gridMaterial?.process_price ?? DEFAULT_PRICES.grid_process_price)
+    };
+}
+
+function refreshCurrentPrices() {
+    const prices = activeCustomerDrawingPrice && activeCustomerDrawingPrice.is_special && activeCustomerDrawingPrice.prices
+        ? activeCustomerDrawingPrice.prices
+        : catalogDefaultPrices();
+    currentPrices = {
+        board_material_price: Number(prices.board_material_price ?? DEFAULT_PRICES.board_material_price),
+        grid_material_price: Number(prices.grid_material_price ?? DEFAULT_PRICES.grid_material_price),
+        board_process_price: Number(prices.board_process_price ?? DEFAULT_PRICES.board_process_price),
+        grid_process_price: Number(prices.grid_process_price ?? DEFAULT_PRICES.grid_process_price)
+    };
+    currentCustomerPriceLabel = activeCustomerDrawingPrice && activeCustomerDrawingPrice.is_special ? "特价客户" : "规格默认价";
+}
+
+function specialMaterialPrice(name, field, fallback) {
+    if (!activeCustomerDrawingPrice || !activeCustomerDrawingPrice.is_special) return Number(fallback || 0);
+    const table = activeCustomerDrawingPrice.material_prices || {};
+    const item = table[name] || null;
+    if (!item) return Number(fallback || 0);
+    return Number(item[field] ?? fallback ?? 0);
+}
+
+function currentColorName() {
+    return els.colorName ? els.colorName.value.trim() : "";
+}
+
+function itemColorName(item) {
+    return (item && (item.colorName || item.color_name)) || currentColorName();
+}
+
+function materialUnitPrice(name, fallback, colorName) {
+    const material = drawingMaterialByName(name);
+    const base = specialMaterialPrice(name, "unit_price", materialBaseUnitPrice(material, fallback));
+    return base + materialColorExtra(material, colorName);
+}
+
+function materialProcessPrice(name, fallback) {
+    const material = drawingMaterialByName(name);
+    return specialMaterialPrice(name, "process_price", Number(material?.process_price ?? fallback ?? 0));
+}
+
+function gridMaterialPrice(type, colorName) {
+    return materialUnitPrice(gridLabel(type), currentPrices.grid_material_price, colorName);
+}
+
+function gridProcessPrice(type) {
+    return materialProcessPrice(gridLabel(type), currentPrices.grid_process_price);
+}
+
+function profileMaterialPrice(category, colorName) {
+    return materialUnitPrice(profileLabel(category), currentPrices.grid_material_price, colorName);
+}
+
+function profileProcessPrice(category) {
+    return materialProcessPrice(profileLabel(category), currentPrices.grid_process_price);
+}
+
+function applyCustomerPrice(drawingPrice) {
+    activeCustomerDrawingPrice = drawingPrice || null;
+    refreshCurrentPrices();
+    renderQuote();
+}
+
+async function loadCustomerPrice(customerId) {
+    if (!customerId) {
+        applyCustomerPrice(null);
+        return;
+    }
+    try {
+        const resp = await fetch(`/api/customers/${customerId}/drawing-prices`);
+        const data = await resp.json();
+        if (data.ok) applyCustomerPrice(data.drawing_price);
+    } catch (error) {
+        applyCustomerPrice(null);
+    }
+}
+
+async function resolveCustomerBeforeSave() {
+    if (els.customerId.value || !els.shopName.value.trim()) return;
+    try {
+        const q = els.shopName.value.trim();
+        const resp = await fetch(`/api/customers/search?q=${encodeURIComponent(q)}`);
+        const data = await resp.json();
+        const customers = data.customers || [];
+        const exact = customers.find(c => c.name === q);
+        const chosen = exact || (customers.length === 1 ? customers[0] : null);
+        if (!chosen) return;
+        els.customerId.value = chosen.id;
+        els.shopName.value = chosen.name;
+        applyCustomerPrice(chosen.drawing_price);
+        renderAll();
+        await new Promise(resolve => requestAnimationFrame(resolve));
+    } catch (error) {
+        applyCustomerPrice(null);
+    }
+}
+
+async function searchCustomers(q) {
+    try {
+        const resp = await fetch(`/api/customers/search?q=${encodeURIComponent(q)}`);
+        const data = await resp.json();
+        if (!data.ok || !data.customers || !data.customers.length) {
+            els.customerSuggestions.hidden = true;
+            els.customerSuggestions.innerHTML = "";
+            return;
+        }
+        els.customerSuggestions.innerHTML = data.customers.map(c => `
+            <button type="button" data-id="${c.id}" data-name="${escapeHtml(c.name)}">${escapeHtml(c.name)}</button>
+        `).join("");
+        els.customerSuggestions.querySelectorAll("button").forEach(btn => {
+            btn.addEventListener("mousedown", event => {
+                event.preventDefault();
+                els.customerId.value = btn.dataset.id;
+                els.shopName.value = btn.dataset.name;
+                els.customerSuggestions.hidden = true;
+                loadCustomerPrice(btn.dataset.id);
+                syncPaper();
+            });
+        });
+        els.customerSuggestions.hidden = false;
+    } catch (error) {
+        els.customerSuggestions.hidden = true;
+    }
+}
+
+function readBoardFromForm() {
+    const type = els.boardType.value;
+    const isSmall = type === "small";
+    const isHorn = type === "horn";
+    const isHoles = type === "holes";
+    const isOffsetArch = type === "offsetArch";
+    const isDoubleRound = type === "doubleRound";
+    if (isHorn) syncHornPair("top");
+    const hornFoot = isHorn ? Math.max(readNumber("hornFoot", 0), 0) : 0;
+    const hornSubHeight = isHorn ? Math.max(readNumber("hornSubHeight", 1), 1) : 0;
+    const hornTopGap = isHorn ? Math.max(readNumber("hornTopGap", 0), 0) : 0;
+    const doubleRoundSymmetric = isDoubleRound ? !!els.doubleRoundSymmetric.checked : true;
+    const doubleRoundTopGap = isDoubleRound ? Math.max(readNumber("doubleRoundTopGap", 150), 0) : 0;
+    const doubleRoundBottomGap = isDoubleRound ? (doubleRoundSymmetric ? doubleRoundTopGap : Math.max(readNumber("doubleRoundBottomGap", doubleRoundTopGap), 0)) : 0;
+    const doubleRoundGap = isDoubleRound ? Math.max(readNumber("doubleRoundGap", 200), 0) : 0;
+    const doubleRoundTopLength = isDoubleRound ? Math.max(readNumber("doubleRoundTopLength", 0), 0) : 0;
+    const leftInset = isSmall || isHorn || isHoles || isOffsetArch ? 0 : Math.max(readNumber("inset", 0), 0);
+    return {
+        id: selectedId || nextBoardId++,
+        kind: "panel",
+        type,
+        materialName: els.materialName.value.trim(),
+        colorName: currentColorName(),
+        boardNo: els.boardNo.value.trim(),
+        quantity: readQuantity("boardQty"),
+        remark: els.boardRemark.value.trim(),
+        width: Math.max(readNumber("totalW", 1), 1),
+        height: Math.max(readNumber("totalH", 1), 1),
+        inset: leftInset,
+        insetLeft: leftInset,
+        insetRight: leftInset,
+        topGap: isSmall || isHoles || isOffsetArch ? 0 : (isHorn ? hornTopGap : (isDoubleRound ? doubleRoundTopGap : Math.max(readNumber("topGap", 0), 0))),
+        bottomGap: isSmall || isHorn || isHoles || isOffsetArch ? 0 : (isDoubleRound ? doubleRoundBottomGap : Math.max(readNumber("bottomGap", 0), 0)),
+        hornFoot,
+        hornSubHeight,
+        doubleRoundSymmetric,
+        doubleRoundTopGap,
+        doubleRoundBottomGap,
+        doubleRoundGap,
+        doubleRoundTopLength,
+        holeShape: els.holeShape ? els.holeShape.value : "circle",
+        holeCount: isHoles ? Math.max(readQuantity("holeCount"), 1) : 0,
+        holeSize: isHoles ? Math.max(readNumber("holeSize", 1), 1) : 0,
+        holeTop: isHoles ? Math.max(readNumber("holeTop", 0), 0) : 0,
+        holeLeft: isHoles ? Math.max(readNumber("holeLeft", 0), 0) : 0,
+        holeGap: isHoles ? Math.max(readNumber("holeGap", 0), 0) : 0,
+        holeCenter: isHoles && !!els.holeCenter?.checked,
+        archRadius: isOffsetArch ? Math.max(readNumber("archRadius", Math.max(readNumber("totalW", 1), 1)), 1) : 0,
+        archInset: isOffsetArch ? Math.max(readNumber("archInset", 103), 0) : 0,
+        archBottomGap: isOffsetArch ? Math.max(readNumber("archBottomGap", 0), 0) : 0,
+        hasGridBars: boardTypeCanUseGrid(type, els.holeShape ? els.holeShape.value : "circle") && els.hasGridBars.checked,
+        gridType: els.panelGridType.value || "grid13",
+        hasLock: !isSmall && !isHorn && els.hasLock.checked,
+        lockSide: els.lockSide ? els.lockSide.value : "right",
+        lockW: Math.max(readNumber("lockW", 1), 1),
+        lockH: Math.max(readNumber("lockH", 1), 1),
+        lockBottom: Math.max(readNumber("lockBottom", 0), 0),
+        x: 80,
+        y: 50
+    };
+}
+
+function readGridFromForm() {
+    return {
+        id: selectedId || nextBoardId++,
+        kind: "gridArc",
+        gridType: els.gridType.value || "grid13",
+        colorName: currentColorName(),
+        boardNo: els.gridNo.value.trim(),
+        quantity: readQuantity("gridQty"),
+        remark: els.boardRemark.value.trim(),
+        width: Math.max(readNumber("gridW", 1), 1),
+        rise: Math.max(readNumber("gridRise", 1), 1),
+        sideLeave: Math.max(readNumber("gridSide", 0), 0),
+        x: 80,
+        y: 50
+    };
+}
+
+
+
+
+
+function addBoard(preset) {
+    const board = Object.assign(readBoardFromForm(), preset || {});
+    board.id = nextBoardId++;
+    if (!preset) {
+        board.x = 80 + ((boards.length % 3) * 270);
+        board.y = 48 + (Math.floor(boards.length / 3) * 72);
+    }
+    boards.push(board);
+    selectedId = board.id;
+    writeBoardToForm(board);
+    renderAll();
+}
+
+function addGridArc(preset) {
+    const item = Object.assign(readGridFromForm(), preset || {});
+    item.id = nextBoardId++;
+    if (!preset) {
+        item.x = 90 + ((boards.length % 3) * 250);
+        item.y = 55 + (Math.floor(boards.length / 3) * 85);
+    }
+    boards.push(item);
+    selectedId = item.id;
+    writeGridToForm(item);
+    renderAll();
+}
+
+function addProfileArc(preset) {
+    const item = Object.assign(readProfileFromForm(), preset || {});
+    item.id = nextBoardId++;
+    if (!preset) {
+        item.x = 90 + ((boards.length % 3) * 250);
+        item.y = 55 + (Math.floor(boards.length / 3) * 85);
+    }
+    boards.push(item);
+    selectedId = item.id;
+    writeProfileToForm(item);
+    renderAll();
+}
+
+function updateSelectedBoard() {
+    const index = boards.findIndex(b => b.id === selectedId);
+    if (index < 0) return;
+    const current = boards[index];
+    const next = current.kind === "gridArc" ? readGridFromForm() : (current.kind === "profileArc" ? readProfileFromForm() : readBoardFromForm());
+    next.id = selectedId;
+    next.x = boards[index].x;
+    next.y = boards[index].y;
+    boards[index] = next;
+    renderAll();
+}
+
+function doubleRoundFormMetrics() {
+    const w = Math.max(readNumber("totalW", 1), 1);
+    const h = Math.max(readNumber("totalH", 1), 1);
+    const inset = Math.max(readNumber("inset", 0), 0);
+    const innerW = Math.max(w - inset * 2, 1);
+    const radius = innerW / 2;
+    const topGap = Math.max(readNumber("doubleRoundTopGap", 150), 0);
+    const bottomGap = els.doubleRoundSymmetric.checked ? topGap : Math.max(readNumber("doubleRoundBottomGap", topGap), 0);
+    const middleGap = Math.max(readNumber("doubleRoundGap", 200), 0);
+    const minWindowTotal = radius * 2;
+    const maxMiddleGap = Math.max(h - topGap - bottomGap - minWindowTotal, 0);
+    const actualMiddleGap = Math.min(middleGap, maxMiddleGap);
+    const available = Math.max(h - topGap - bottomGap - actualMiddleGap, 1);
+    const symmetricTopLength = available / 2;
+    return {radius, topGap, bottomGap, middleGap: actualMiddleGap, available, symmetricTopLength};
+}
+
+function syncDoubleRoundControls() {
+    if (!els.doubleRoundFields || els.boardType.value !== "doubleRound") return;
+    const symmetric = !!els.doubleRoundSymmetric.checked;
+    els.doubleRoundBottomGapField.hidden = symmetric;
+    els.doubleRoundTopLength.disabled = symmetric;
+    if (symmetric) {
+        els.doubleRoundBottomGap.value = els.doubleRoundTopGap.value;
+    }
+    const metrics = doubleRoundFormMetrics();
+    if (symmetric) {
+        els.doubleRoundTopLength.value = trimNumber(metrics.symmetricTopLength);
+    }
+}
+
+function updatePanelToggles() {
+    const isSmall = els.boardType.value === "small";
+    const isHorn = els.boardType.value === "horn";
+    const isHoles = els.boardType.value === "holes";
+    const isOffsetArch = els.boardType.value === "offsetArch";
+    const isDoubleRound = els.boardType.value === "doubleRound";
+    const typeCanUseGrid = boardTypeCanUseGrid(els.boardType.value, els.holeShape ? els.holeShape.value : "circle");
+    const useStandardInset = !isSmall && !isHorn && !isHoles && !isOffsetArch;
+    document.querySelectorAll(".panel-extra-field").forEach(node => {
+        node.hidden = !useStandardInset;
+    });
+    document.querySelectorAll(".standard-gap-field").forEach(node => {
+        node.hidden = !useStandardInset || isDoubleRound;
+    });
+    const gridToggle = els.hasGridBars.closest(".check-line");
+    if (gridToggle) gridToggle.hidden = !typeCanUseGrid;
+    if (!typeCanUseGrid) els.hasGridBars.checked = false;
+    const lockToggle = els.hasLock.closest(".check-line");
+    if (lockToggle) lockToggle.hidden = isSmall || isHorn;
+    els.hornFields.hidden = !isHorn;
+    els.holeFields.hidden = !isHoles;
+    els.offsetArchFields.hidden = !isOffsetArch;
+    els.doubleRoundFields.hidden = !isDoubleRound;
+    syncDoubleRoundControls();
+    if (els.holeLeft) els.holeLeft.closest("div").hidden = isHoles && !!els.holeCenter.checked;
+    if (els.holeGap) els.holeGap.closest("div").hidden = isHoles && Math.max(readNumber("holeCount", 1), 1) <= 1;
+    els.heightLabel.textContent = isHorn ? "玻璃高" : "总高";
+    els.panelGridFields.hidden = !typeCanUseGrid || !els.hasGridBars.checked;
+    els.lockFields.classList.toggle("show", !isSmall && !isHorn && els.hasLock.checked);
+    els.lockFields.hidden = isSmall || isHorn || !els.hasLock.checked;
+    if (isHorn) syncHornPair("top");
+}
+
+function deleteSelectedBoard() {
+    if (selectedId === null) return;
+    boards = boards.filter(b => b.id !== selectedId);
+    selectedId = boards.length ? boards[boards.length - 1].id : null;
+    const selected = boards.find(b => b.id === selectedId);
+    if (selected) writeBoardToForm(selected);
+    renderAll();
+}
+
+function autoLayoutBoards() {
+    const scale = getBoardScale();
+    const area = els.plotArea.getBoundingClientRect();
+    if (!boards.length || !area.width || !area.height) {
+        renderAll();
+        return;
+    }
+
+    if (boards.length === 1) {
+        centerBoardInPlot(boards[0], scale, area);
+        renderAll();
+        return;
+    }
+
+    const rows = buildAutoLayoutRows(scale, area);
+    let gapY = boards.length <= 4 ? 28 : 18;
+    const rowHeights = rows.map(row => row.h);
+    const rowsOnlyHeight = rowHeights.reduce((sum, value) => sum + value, 0);
+    const usableHeight = Math.max(0, area.height - AUTO_LAYOUT_MARGIN * 2);
+    if (rows.length > 1 && rowsOnlyHeight + gapY * (rows.length - 1) > usableHeight) {
+        gapY = Math.max(8, Math.floor((usableHeight - rowsOnlyHeight) / Math.max(rows.length - 1, 1)));
+    }
+    const totalHeight = rowsOnlyHeight + Math.max(gapY, 0) * Math.max(rows.length - 1, 0);
+    let y = Math.max(AUTO_LAYOUT_MARGIN, (area.height - totalHeight) / 2);
+
+    rows.forEach(row => {
+        let x = Math.max(AUTO_LAYOUT_MARGIN, (area.width - row.w) / 2);
+        row.items.forEach(entry => {
+            entry.board.x = x;
+            entry.board.y = y + Math.max(0, (row.h - entry.box.h) / 2);
+            clampBoardIntoPlot(entry.board, entry.box, area);
+            x += entry.box.w + row.gapX;
+        });
+        y += row.h + gapY;
+    });
+    renderAll();
+}
+
+function getBoardScale() {
+    if (!boards.length) return PREFERRED_BOARD_SCALE;
+    const area = els.plotArea.getBoundingClientRect();
+    if (!area.width || !area.height) return PREFERRED_BOARD_SCALE;
+    const boxes = boards.map(item => boardBoxSize(item, PREFERRED_BOARD_SCALE));
+    const maxBoxW = Math.max(...boxes.map(box => box.w));
+    const maxBoxH = Math.max(...boxes.map(box => box.h));
+    const fitW = (area.width - AUTO_LAYOUT_MARGIN * 2) / Math.max(maxBoxW, 1);
+    const fitH = (area.height - AUTO_LAYOUT_MARGIN * 2) / Math.max(maxBoxH, 1);
+    const fitRatio = Math.min(1, fitW, fitH);
+    return Math.max(MIN_SINGLE_FIT_SCALE, PREFERRED_BOARD_SCALE * fitRatio);
+}
+
+function centerBoardInPlot(board, scale, area) {
+    const box = boardBoxSize(board, scale);
+    board.x = Math.max(AUTO_LAYOUT_MARGIN, (area.width - box.w) / 2);
+    board.y = Math.max(AUTO_LAYOUT_MARGIN, (area.height - box.h) / 2);
+    clampBoardIntoPlot(board, box, area);
+}
+
+function buildAutoLayoutRows(scale, area) {
+    const maxRowWidth = Math.max(1, area.width - AUTO_LAYOUT_MARGIN * 2);
+    const gapX = boards.length <= 3 ? 54 : 32;
+    const rows = [];
+    let row = {items: [], w: 0, h: 0, gapX};
+
+    boards.forEach(board => {
+        const box = boardBoxSize(board, scale);
+        const nextWidth = row.items.length ? row.w + gapX + box.w : box.w;
+        if (row.items.length && nextWidth > maxRowWidth) {
+            rows.push(row);
+            row = {items: [], w: 0, h: 0, gapX};
+        }
+        row.items.push({board, box});
+        row.w = row.items.length === 1 ? box.w : row.w + gapX + box.w;
+        row.h = Math.max(row.h, box.h);
+    });
+
+    if (row.items.length) rows.push(row);
+    return rows;
+}
+
+function itemIsArc(item) {
+    return item.kind === "gridArc" || item.kind === "profileArc";
+}
+
+function itemMeasureWidth(item) {
+    if (itemIsArc(item)) {
+        return item.width + item.sideLeave * 2;
+    }
+    return item.width;
+}
+
+function itemMeasureHeight(item) {
+    if (itemIsArc(item)) {
+        return item.rise + item.sideLeave;
+    }
+    if (item.type === "horn") {
+        return item.hornSubHeight || hornRadiusFromBoard(item) + (item.topGap || 0);
+    }
+    return item.height;
+}
+
+function boardBoxSize(item, scale) {
+    if (itemIsArc(item)) {
+        return {
+            w: (item.width + 320) * scale,
+            h: (item.rise + item.sideLeave + 330) * scale
+        };
+    }
+    if (item.type === "horn") {
+        return {
+            w: (item.width + 320) * scale,
+            h: (itemMeasureHeight(item) + 310) * scale
+        };
+    }
+    return {
+        w: (item.width + 370) * scale,
+        h: (item.height + 420) * scale
+    };
+}
+
+function layoutFitsPlot(scale, area) {
+    if (!area || !area.width || !area.height) return true;
+    const margin = 22;
+    let x = margin;
+    let y = margin;
+    let rowH = 0;
+    for (const item of boards) {
+        const box = boardBoxSize(item, scale);
+        if (box.w > area.width - margin * 2 || box.h > area.height - margin * 2) {
+            return false;
+        }
+        if (x !== margin && x + box.w > area.width - margin) {
+            x = margin;
+            y += rowH + 18;
+            rowH = 0;
+        }
+        if (y + box.h > area.height - margin) return false;
+        x += box.w + 28;
+        rowH = Math.max(rowH, box.h);
+    }
+    return true;
+}
+
+function clampBoardIntoPlot(item, box, area) {
+    const rect = area || els.plotArea.getBoundingClientRect();
+    const pad = 2;
+    const maxX = Math.max(pad, rect.width - box.w - pad);
+    const maxY = Math.max(pad, rect.height - box.h - pad);
+    item.x = Math.max(pad, Math.min(item.x || pad, maxX));
+    item.y = Math.max(pad, Math.min(item.y || pad, maxY));
+}
+
+function renderAll() {
+    syncPaper();
+    renderBoards();
+    renderQuote();
+}
+
+
+function renderBoards() {
+    const scale = getBoardScale();
+    els.plotArea.innerHTML = "";
+    boards.forEach(item => {
+        const box = boardBoxSize(item, scale);
+        clampBoardIntoPlot(item, box);
+        const node = document.createElement("div");
+        node.className = "cut-board" + (item.id === selectedId ? " selected" : "");
+        node.style.left = item.x + "px";
+        node.style.top = item.y + "px";
+        node.style.width = box.w + "px";
+        node.dataset.id = item.id;
+        if (item.kind === "gridArc") {
+            node.innerHTML = buildGridArcSvg(item, scale) + buildGridCaption(item);
+        } else if (item.kind === "profileArc") {
+            node.innerHTML = buildGridArcSvg(item, scale) + buildProfileCaption(item);
+        } else {
+            node.innerHTML = buildBoardSvg(item, scale) + buildBoardCaption(item);
+        }
+        node.addEventListener("pointerdown", startDrag);
+        node.addEventListener("click", () => selectBoard(item.id));
+        els.plotArea.appendChild(node);
+    });
+}
+
+function selectBoard(id, skipRender) {
+    selectedId = Number(id);
+    const board = boards.find(b => b.id === selectedId);
+    if (board) writeBoardToForm(board);
+    if (!skipRender) renderBoards();
+}
+
+function startDrag(event) {
+    const node = event.currentTarget;
+    const id = Number(node.dataset.id);
+    selectBoard(id, true);
+    document.querySelectorAll(".cut-board.selected").forEach(item => item.classList.remove("selected"));
+    node.classList.add("selected");
+    const board = boards.find(b => b.id === id);
+    const rect = els.plotArea.getBoundingClientRect();
+    dragState = {
+        id,
+        offsetX: event.clientX - rect.left - board.x,
+        offsetY: event.clientY - rect.top - board.y
+    };
+    node.setPointerCapture(event.pointerId);
+}
+
+function onPointerMove(event) {
+    if (!dragState) return;
+    const board = boards.find(b => b.id === dragState.id);
+    if (!board) return;
+    const rect = els.plotArea.getBoundingClientRect();
+    const scale = getBoardScale();
+    const box = boardBoxSize(board, scale);
+    const nextX = event.clientX - rect.left - dragState.offsetX;
+    const nextY = event.clientY - rect.top - dragState.offsetY;
+    board.x = Math.max(0, Math.min(nextX, rect.width - Math.min(box.w, rect.width)));
+    board.y = Math.max(0, Math.min(nextY, rect.height - Math.min(box.h, rect.height)));
+    renderBoards();
+}
+
+function endDrag() {
+    dragState = null;
+}
+
+
+
+
+function buildBoardSvg(board, scale) {
+    if (board.type === "horn") {
+        return buildHornBoardSvg(board, scale);
+    }
+    if (board.type === "holes") {
+        return buildHoleBoardSvg(board, scale);
+    }
+    if (board.type === "offsetArch") {
+        return buildOffsetArchBoardSvg(board, scale);
+    }
+    if (board.type === "doubleRound") {
+        return buildDoubleRoundBoardSvg(board, scale);
+    }
+    const w = board.width;
+    const h = board.height;
+    let leftInset = Math.max(0, Number(board.inset ?? board.insetLeft ?? 0));
+    let rightInset = leftInset;
+    const maxInsetTotal = Math.max(w - 1, 0);
+    if (leftInset + rightInset > maxInsetTotal) {
+        const ratio = maxInsetTotal / Math.max(leftInset + rightInset, 1);
+        leftInset *= ratio;
+        rightInset *= ratio;
+    }
+    const top = Math.min(board.topGap, h - 1);
+    const bottomGap = Math.min(board.bottomGap, h - top - 1);
+    const innerW = Math.max(w - leftInset - rightInset, 1);
+    const innerH = Math.max(h - top - bottomGap, 1);
+    const id = "arrow" + board.id;
+    const mL = 250, mR = board.hasLock ? 230 : 120, mT = 150, mB = 120;
+    const svgW = (w + mL + mR) * scale;
+    const svgH = (h + mT + mB) * scale;
+    const viewBox = `${-mL} ${-mT} ${w + mL + mR} ${h + mT + mB}`;
+    const innerPath = buildInnerPath(board.type, leftInset, top, innerW, innerH);
+    const centerDimX = leftInset + innerW / 2;
+    const lockDims = board.hasLock ? buildLockDims(board, w, h) : "";
+    const innerDims = board.type === "small" ? "" : `
+            ${dimLine(centerDimX, top, centerDimX, 0, id)}
+            ${svgText(centerDimX + 42, top / 2, Math.round(top), "middle", true)}
+            ${dimLine(centerDimX, h - bottomGap, centerDimX, h, id)}
+            ${svgText(centerDimX + 42, h - bottomGap / 2, Math.round(bottomGap), "middle", true)}
+            ${dimLine(0, top + innerH * 0.5, leftInset, top + innerH * 0.5, id)}
+            ${svgText(leftInset / 2, top + innerH * 0.5 - 34, Math.round(leftInset), "middle")}
+    `;
+
+    return `
+        <svg class="board-svg" width="${svgW}" height="${svgH}" viewBox="${viewBox}">
+            <defs>
+                <marker id="${id}" markerWidth="5" markerHeight="5" refX="5" refY="2.5" orient="auto-start-reverse">
+                    <path d="M0 0 L5 2.5 L0 5 Z"></path>
+                </marker>
+            </defs>
+            ${buildOuterPath(board, w, h)}
+            ${innerPath}
+            ${dimLine(0, -72, w, -72, id)}
+            ${extLine(0, -98, 0, 0)}
+            ${extLine(w, -98, w, 0)}
+            ${svgText(w / 2, -93, Math.round(w), "middle")}
+            ${dimLine(-125, 0, -125, h, id)}
+            ${extLine(-160, 0, 0, 0)}
+            ${extLine(-160, h, 0, h)}
+            ${svgText(-162, h / 2, Math.round(h), "middle", true)}
+            ${innerDims}
+            ${lockDims}
+        </svg>
+    `;
+}
+
+function doubleRoundGeometry(board) {
+    const w = Math.max(Number(board.width || 1), 1);
+    const h = Math.max(Number(board.height || 1), 1);
+    let leftInset = Math.max(0, Number(board.inset ?? board.insetLeft ?? 0));
+    let rightInset = leftInset;
+    const maxInsetTotal = Math.max(w - 1, 0);
+    if (leftInset + rightInset > maxInsetTotal) {
+        const ratio = maxInsetTotal / Math.max(leftInset + rightInset, 1);
+        leftInset *= ratio;
+        rightInset *= ratio;
+    }
+    const symmetric = board.doubleRoundSymmetric !== false;
+    const topGap = clampMm(board.doubleRoundTopGap ?? board.doubleRoundEdgeGap ?? board.topGap ?? 150, 0, Math.max(h - 2, 0));
+    const bottomGap = clampMm(symmetric ? topGap : (board.doubleRoundBottomGap ?? board.bottomGap ?? topGap), 0, Math.max(h - topGap - 1, 0));
+    const innerW = Math.max(w - leftInset - rightInset, 1);
+    const radius = innerW / 2;
+    const maxMiddleGap = Math.max(h - topGap - bottomGap - radius * 2, 0);
+    const middleGap = clampMm(board.doubleRoundGap ?? 200, 0, maxMiddleGap);
+    const available = Math.max(h - topGap - bottomGap - middleGap, 1);
+    let topLength = symmetric ? available / 2 : clampMm(board.doubleRoundTopLength || available / 2, Math.min(radius, available), Math.max(radius, available - radius));
+    let bottomLength = Math.max(available - topLength, 1);
+    if (available >= radius * 2) {
+        topLength = clampMm(topLength, radius, available - radius);
+        bottomLength = available - topLength;
+    }
+    const x = leftInset;
+    const yTop = topGap;
+    const yTopTangent = yTop + radius;
+    const middleTop = yTop + topLength;
+    const middleBottom = middleTop + middleGap;
+    const yBottom = h - bottomGap;
+    const yBottomTangent = yBottom - radius;
+    return {w, h, leftInset, rightInset, topGap, bottomGap, middleGap, topLength, bottomLength, middleTop, middleBottom, innerW, radius, x, yTop, yTopTangent, yBottom, yBottomTangent, symmetric};
+}
+
+function buildDoubleRoundBoardSvg(board, scale) {
+    const geo = doubleRoundGeometry(board);
+    const {w, h, leftInset, innerW, radius, topGap, bottomGap, middleGap, topLength, bottomLength, middleTop, middleBottom, x, yTop, yTopTangent, yBottom, yBottomTangent, symmetric} = geo;
+    const id = "arrow" + board.id;
+    const mL = 250;
+    const mR = board.hasLock ? 250 : 165;
+    const mT = 155;
+    const mB = 125;
+    const svgW = (w + mL + mR) * scale;
+    const svgH = (h + mT + mB) * scale;
+    const viewBox = `${-mL} ${-mT} ${w + mL + mR} ${h + mT + mB}`;
+    const topPath = `<path d="M${x} ${middleTop} V${yTopTangent} A${radius} ${radius} 0 0 1 ${x + innerW} ${yTopTangent} V${middleTop} Z"></path>`;
+    const bottomPath = `<path d="M${x} ${middleBottom} H${x + innerW} V${yBottomTangent} A${radius} ${radius} 0 0 1 ${x} ${yBottomTangent} V${middleBottom} Z"></path>`;
+    const centerX = x + innerW / 2;
+    const sideLabelY = h / 2;
+    const topGapDims = topGap > 0 ? `
+            ${dimLine(centerX, 0, centerX, yTop, id)}
+            ${svgText(centerX + 42, topGap / 2, trimNumber(topGap), "middle", true)}
+    ` : "";
+    const bottomGapDims = bottomGap > 0 ? `
+            ${dimLine(centerX, yBottom, centerX, h, id)}
+            ${svgText(centerX + 42, yBottom + bottomGap / 2, trimNumber(bottomGap), "middle", true)}
+    ` : "";
+    const topLengthDims = `
+            ${dimLine(x + innerW + 56, yTop, x + innerW + 56, middleTop, id)}
+            ${extLine(x + innerW, yTop, x + innerW + 78, yTop)}
+            ${extLine(x + innerW, middleTop, x + innerW + 78, middleTop)}
+            ${svgText(x + innerW + 88, yTop + topLength / 2, trimNumber(topLength), "middle", true)}
+    `;
+    const bottomLengthDims = !symmetric && Math.abs(bottomLength - topLength) > 0.1 ? `
+            ${dimLine(x + innerW + 56, middleBottom, x + innerW + 56, yBottom, id)}
+            ${extLine(x + innerW, middleBottom, x + innerW + 78, middleBottom)}
+            ${extLine(x + innerW, yBottom, x + innerW + 78, yBottom)}
+            ${svgText(x + innerW + 88, middleBottom + bottomLength / 2, trimNumber(bottomLength), "middle", true)}
+    ` : "";
+    const middleGapDims = middleGap > 0 ? `
+            ${dimLine(centerX, middleTop, centerX, middleBottom, id)}
+            ${svgText(centerX + 42, (middleTop + middleBottom) / 2, trimNumber(middleGap), "middle", true)}
+    ` : "";
+    const lockDims = board.hasLock ? buildLockDims(board, w, h) : "";
+
+    return `
+        <svg class="board-svg double-round-svg" width="${svgW}" height="${svgH}" viewBox="${viewBox}">
+            <defs>
+                <marker id="${id}" markerWidth="5" markerHeight="5" refX="5" refY="2.5" orient="auto-start-reverse">
+                    <path d="M0 0 L5 2.5 L0 5 Z"></path>
+                </marker>
+            </defs>
+            ${buildOuterPath(board, w, h)}
+            ${topPath}
+            ${bottomPath}
+            ${boardFrameDims(board, w, h, id)}
+            ${topGapDims}
+            ${bottomGapDims}
+            ${dimLine(0, sideLabelY, leftInset, sideLabelY, id)}
+            ${svgText(leftInset / 2, sideLabelY - 34, trimNumber(leftInset), "middle")}
+            ${topLengthDims}
+            ${bottomLengthDims}
+            ${middleGapDims}
+            ${lockDims}
+        </svg>
+    `;
+}
+
+function hornRadiusFromBoard(board) {
+    const foot = Math.max(Number(board.hornFoot || 0), 0);
+    return Math.max((Number(board.width || 1) - foot * 2) / 2, 1);
+}
+
+function buildHornBoardSvg(board, scale) {
+    const w = board.width;
+    const foot = Math.max(Math.min(board.hornFoot || 0, w / 2 - 1), 0);
+    const arcW = Math.max(w - foot * 2, 1);
+    const r = arcW / 2;
+    const top = Math.max(board.topGap || 0, 0);
+    const h = Math.max(board.hornSubHeight || top + r, top + r);
+    const id = "arrow" + board.id;
+    const mL = 145, mR = 105, mT = 110, mB = 95;
+    const svgW = (w + mL + mR) * scale;
+    const svgH = (h + mT + mB) * scale;
+    const viewBox = `${-mL} ${-mT} ${w + mL + mR} ${h + mT + mB}`;
+    const footDims = foot > 0 ? `
+            ${dimLine(0, h + 42, foot, h + 42, id)}
+            ${extLine(0, h + 20, 0, h + 58)}
+            ${extLine(foot, h + 20, foot, h + 58)}
+            ${svgText(foot / 2, h + 72, trimNumber(foot), "middle")}
+            ${dimLine(w - foot, h + 42, w, h + 42, id)}
+            ${extLine(w - foot, h + 20, w - foot, h + 58)}
+            ${extLine(w, h + 20, w, h + 58)}
+            ${svgText(w - foot / 2, h + 72, trimNumber(foot), "middle")}
+    ` : "";
+
+    return `
+        <svg class="board-svg horn-svg" width="${svgW}" height="${svgH}" viewBox="${viewBox}">
+            <defs>
+                <marker id="${id}" markerWidth="5" markerHeight="5" refX="5" refY="2.5" orient="auto-start-reverse">
+                    <path d="M0 0 L5 2.5 L0 5 Z"></path>
+                </marker>
+            </defs>
+            <path class="outer-board" d="M0 0 H${w} V${h} H${w - foot} A${r} ${r} 0 0 0 ${foot} ${h} H0 Z"></path>
+            ${dimLine(0, -58, w, -58, id)}
+            ${extLine(0, -82, 0, 0)}
+            ${extLine(w, -82, w, 0)}
+            ${svgText(w / 2, -78, trimNumber(w), "middle")}
+            ${dimLine(w + 55, 0, w + 55, h, id)}
+            ${extLine(w, 0, w + 78, 0)}
+            ${extLine(w, h, w + 78, h)}
+            ${svgText(w + 84, h / 2, trimNumber(h), "middle", true)}
+            ${dimLine(w / 2, 0, w / 2, top, id)}
+            ${svgText(w / 2, top + 38, trimNumber(top), "middle")}
+            ${footDims}
+        </svg>
+    `;
+}
+
+function buildOuterPath(board, w, h) {
+    if (!board.hasLock) {
+        return `<rect class="outer-board" x="0" y="0" width="${w}" height="${h}"></rect>`;
+    }
+    const notchW = Math.min(Math.max(board.lockW, 1), w - 1);
+    const notchH = Math.min(Math.max(board.lockH, 1), h - 1);
+    const y = Math.max(0, Math.min(h - notchH, h - board.lockBottom - notchH));
+    if ((board.lockSide || "right") === "left") {
+        return `<path class="outer-board" d="M0 0 H${w} V${h} H0 V${y + notchH} H${notchW} V${y} H0 Z"></path>`;
+    }
+    const x = w - notchW;
+    return `<path class="outer-board" d="M0 0 H${w} V${y} H${x} V${y + notchH} H${w} V${h} H0 Z"></path>`;
+}
+
+function buildInnerPath(type, x, y, w, h) {
+    if (type === "small") {
+        return "";
+    }
+    if (type === "square") {
+        return `<rect x="${x}" y="${y}" width="${w}" height="${h}"></rect>`;
+    }
+    const r = Math.min(w / 2, h / 2);
+    if (type === "track") {
+        return `<path d="M${x} ${y + r} A${r} ${r} 0 0 1 ${x + w} ${y + r} L${x + w} ${y + h - r} A${r} ${r} 0 0 1 ${x} ${y + h - r} Z"></path>`;
+    }
+    return `<path d="M${x} ${y + h} L${x} ${y + r} A${r} ${r} 0 0 1 ${x + w} ${y + r} L${x + w} ${y + h} L${x} ${y + h}"></path>`;
+}
+
+function buildLockSvg(board, w, h) {
+    const y = Math.max(0, h - board.lockBottom - board.lockH);
+    return `<rect class="lock-hole" x="${w}" y="${y}" width="${board.lockW}" height="${board.lockH}"></rect>`;
+}
+
+function buildLockDims(board, w, h) {
+    const notchW = Math.min(Math.max(board.lockW, 1), w - 1);
+    const notchH = Math.min(Math.max(board.lockH, 1), h - 1);
+    const y = Math.max(0, Math.min(h - notchH, h - board.lockBottom - notchH));
+    const actualBottom = h - y - notchH;
+    if ((board.lockSide || "right") === "left") {
+        const topY = y - 28;
+        const sideX = -72;
+        return `
+            ${extLine(0, topY, 0, y)}
+            ${extLine(notchW, topY, notchW, y)}
+            ${dimLine(0, topY, notchW, topY, "arrow" + board.id)}
+            ${svgText(notchW / 2, topY - 28, trimNumber(notchW), "middle")}
+            ${extLine(0, y, sideX, y)}
+            ${extLine(0, y + notchH, sideX, y + notchH)}
+            ${extLine(0, h, sideX, h)}
+            ${dimLine(sideX, y, sideX, y + notchH, "arrow" + board.id)}
+            ${svgText(sideX - 30, y + notchH / 2, trimNumber(notchH), "middle", true)}
+            ${dimLine(sideX, y + notchH, sideX, h, "arrow" + board.id)}
+            ${svgText(sideX + 34, y + notchH + actualBottom / 2, trimNumber(actualBottom), "middle", true)}
+        `;
+    }
+    const x = w - notchW;
+    const topY = y - 28;
+    const sideX = w + 72;
+    return `
+        ${extLine(x, topY, x, y)}
+        ${extLine(w, topY, w, y)}
+        ${dimLine(x, topY, w, topY, "arrow" + board.id)}
+        ${svgText(x + notchW / 2, topY - 28, trimNumber(notchW), "middle")}
+        ${extLine(w, y, sideX, y)}
+        ${extLine(w, y + notchH, sideX, y + notchH)}
+        ${extLine(w, h, sideX, h)}
+        ${dimLine(sideX, y, sideX, y + notchH, "arrow" + board.id)}
+        ${svgText(sideX + 30, y + notchH / 2, trimNumber(notchH), "middle", true)}
+        ${dimLine(sideX, y + notchH, sideX, h, "arrow" + board.id)}
+        ${svgText(sideX - 34, y + notchH + actualBottom / 2, trimNumber(actualBottom), "middle", true)}
+    `;
+}
+
+function clampMm(value, min, max) {
+    const num = Number(value);
+    const safe = Number.isFinite(num) ? num : min;
+    return Math.max(min, Math.min(safe, max));
+}
+
+function boardFrameDims(board, w, h, id, sideExtra) {
+    const sideOffset = sideExtra || 0;
+    const dimX = -125 - sideOffset;
+    const extX = -160 - sideOffset;
+    return `
+        ${dimLine(0, -72, w, -72, id)}
+        ${extLine(0, -98, 0, 0)}
+        ${extLine(w, -98, w, 0)}
+        ${svgText(w / 2, -93, trimNumber(w), "middle")}
+        ${dimLine(dimX, 0, dimX, h, id)}
+        ${extLine(extX, 0, 0, 0)}
+        ${extLine(extX, h, 0, h)}
+        ${svgText(dimX - 38, h / 2, trimNumber(h), "middle", true)}
+    `;
+}
+
+function buildHoleBoardSvg(board, scale) {
+    const w = Math.max(board.width || 1, 1);
+    const h = Math.max(board.height || 1, 1);
+    const count = Math.max(1, Math.min(parseInt(board.holeCount || 1, 10), 12));
+    const shape = board.holeShape === "square" ? "square" : "circle";
+    const size = clampMm(board.holeSize || 120, 10, Math.min(w, h));
+    const gap = Math.max(Number(board.holeGap || 0), 0);
+    const maxTop = Math.max(0, h - size * count - gap * (count - 1));
+    const firstY = clampMm(board.holeTop || 0, 0, maxTop);
+    const centered = !!board.holeCenter;
+    const x = centered ? (w - size) / 2 : clampMm(board.holeLeft || 0, 0, Math.max(0, w - size));
+    const id = "arrow" + board.id;
+    const mL = centered ? 220 : 260;
+    const mR = board.hasLock ? 235 : 130;
+    const mT = 150;
+    const mB = 130;
+    const svgW = (w + mL + mR) * scale;
+    const svgH = (h + mT + mB) * scale;
+    const viewBox = `${-mL} ${-mT} ${w + mL + mR} ${h + mT + mB}`;
+    const holes = Array.from({ length: count }, (_, index) => {
+        const y = firstY + index * (size + gap);
+        if (shape === "square") {
+            return `<rect class="hole-shape" x="${x}" y="${y}" width="${size}" height="${size}"></rect>`;
+        }
+        const r = size / 2;
+        return `<circle class="hole-shape" cx="${x + r}" cy="${y + r}" r="${r}"></circle>`;
+    }).join("");
+    const secondY = firstY + size + gap;
+    const leftDistanceDim = x > 0 ? `
+        ${dimLine(0, firstY + size / 2, x, firstY + size / 2, id)}
+        ${svgText(Math.max(x / 2, 26), firstY + size / 2 - 34, trimNumber(x), "middle")}
+    ` : "";
+    const gapDim = count > 1 && gap > 0 ? `
+        ${dimLine(x - 52, firstY + size, x - 52, secondY, id)}
+        ${svgText(x - 86, firstY + size + gap / 2, trimNumber(gap), "middle", true)}
+    ` : "";
+    const sizeDimX = x + size + 58;
+    const holeLabel = trimNumber(size);
+    const countLabel = count > 1 ? `${count}个${shape === "square" ? "方孔" : "圆孔"}` : `${shape === "square" ? "方孔" : "圆孔"}`;
+
+    return `
+        <svg class="board-svg hole-board-svg" width="${svgW}" height="${svgH}" viewBox="${viewBox}">
+            <defs>
+                <marker id="${id}" markerWidth="5" markerHeight="5" refX="5" refY="2.5" orient="auto-start-reverse">
+                    <path d="M0 0 L5 2.5 L0 5 Z"></path>
+                </marker>
+            </defs>
+            ${buildOuterPath(board, w, h)}
+            ${holes}
+            ${boardFrameDims(board, w, h, id)}
+            ${dimLine(x + size / 2, 0, x + size / 2, firstY, id)}
+            ${svgText(x + size / 2 + 42, firstY / 2, trimNumber(firstY), "middle", true)}
+            ${dimLine(sizeDimX, firstY, sizeDimX, firstY + size, id)}
+            ${extLine(x + size, firstY, sizeDimX + 20, firstY)}
+            ${extLine(x + size, firstY + size, sizeDimX + 20, firstY + size)}
+            ${svgText(sizeDimX + 38, firstY + size / 2, holeLabel, "middle", true)}
+            ${leftDistanceDim}
+            ${gapDim}
+            ${svgText(w / 2, h + 72, countLabel, "middle")}
+            ${board.hasLock ? buildLockDims(board, w, h) : ""}
+        </svg>
+    `;
+}
+
+function buildOffsetArchBoardSvg(board, scale) {
+    const w = Math.max(board.width || 1, 1);
+    const h = Math.max(board.height || 1, 1);
+    const inset = clampMm(board.archInset || 103, 0, Math.min(w / 2 - 1, h - 1));
+    const outerR = clampMm(board.archRadius || w, 1, Math.max(w * 3, 1));
+    const innerR = Math.max(outerR - inset, 1);
+    const bottomGap = clampMm(board.archBottomGap || inset, 0, h - 1);
+    const id = "arrow" + board.id;
+    const mL = 330;
+    const mR = board.hasLock ? 260 : 180;
+    const mT = 165;
+    const mB = 150;
+    const svgW = (w + mL + mR) * scale;
+    const svgH = (h + mT + mB) * scale;
+    const viewBox = `${-mL} ${-mT} ${w + mL + mR} ${h + mT + mB}`;
+    const innerTop = inset;
+    const innerBottom = Math.max(innerTop + 1, h - bottomGap);
+    const tangentY = Math.min(Math.max(outerR, 0), h);
+    const tangentDim = tangentY < h ? `
+            ${dimLine(-68, tangentY, -68, h, id)}
+            ${extLine(-96, tangentY, 0, tangentY)}
+            ${extLine(-96, h, 0, h)}
+            ${svgText(-104, (tangentY + h) / 2, trimNumber(h - tangentY), "middle", true)}
+    ` : "";
+    const bottomDimX = w / 2;
+    const outerRadiusDim = radiusDimFromCenter(outerR, outerR, outerR, -138, `R${trimNumber(outerR)}`, id, -60, -34);
+    const innerRadiusDim = radiusDimFromCenter(outerR, outerR, innerR, -122, `R${trimNumber(innerR)}`, id, 72, 86);
+    const outerPath = board.hasLock && (board.lockSide || "right") === "left"
+        ? buildLeftOffsetArchLockPath(board, w, h, outerR)
+        : board.hasLock
+            ? buildRightOffsetArchLockPath(board, w, h, outerR)
+            : `<path class="outer-board" d="M${w} 0 V${h} H0 V${outerR} A${outerR} ${outerR} 0 0 1 ${w} 0 Z"></path>`;
+    const innerPath = `<path d="M${w - inset} ${innerTop} V${innerBottom} H${inset} V${innerTop + innerR} A${innerR} ${innerR} 0 0 1 ${w - inset} ${innerTop} Z"></path>`;
+    return `
+        <svg class="board-svg offset-arch-svg" width="${svgW}" height="${svgH}" viewBox="${viewBox}">
+            <defs>
+                <marker id="${id}" markerWidth="5" markerHeight="5" refX="5" refY="2.5" orient="auto-start-reverse">
+                    <path d="M0 0 L5 2.5 L0 5 Z"></path>
+                </marker>
+            </defs>
+            ${outerPath}
+            ${innerPath}
+            ${boardFrameDims(board, w, h, id, 80)}
+            ${tangentDim}
+            ${dimLine(bottomDimX, h - bottomGap, bottomDimX, h, id)}
+            ${svgText(bottomDimX + 42, h - bottomGap / 2, trimNumber(bottomGap), "middle", true)}
+            ${dimLine(0, innerBottom - Math.min(innerR, 220), inset, innerBottom - Math.min(innerR, 220), id)}
+            ${svgText(inset / 2, innerBottom - Math.min(innerR, 220) - 34, trimNumber(inset), "middle")}
+            ${outerRadiusDim}
+            ${innerRadiusDim}
+            ${board.hasLock ? buildLockDims(board, w, h) : ""}
+        </svg>
+    `;
+}
+
+function arcPointForRadius(radius, width, offset) {
+    const r = Math.max(Number(radius || 1), 1);
+    const localX = Math.min(Math.max(width * 0.45, 1), Math.max(r - 1, 1));
+    const y = offset + Math.max(0, r - Math.sqrt(Math.max(r * r - localX * localX, 0)));
+    return {x: offset + localX, y};
+}
+
+function buildRightOffsetArchLockPath(board, w, h, outerR) {
+    const notchW = Math.min(Math.max(board.lockW, 1), w - 1);
+    const notchH = Math.min(Math.max(board.lockH, 1), h - 1);
+    const y = Math.max(0, Math.min(h - notchH, h - board.lockBottom - notchH));
+    const x = w - notchW;
+    return `<path class="outer-board" d="M${w} 0 V${y} H${x} V${y + notchH} H${w} V${h} H0 V${outerR} A${outerR} ${outerR} 0 0 1 ${w} 0 Z"></path>`;
+}
+
+function buildLeftOffsetArchLockPath(board, w, h, outerR) {
+    const notchW = Math.min(Math.max(board.lockW, 1), w - 1);
+    const notchH = Math.min(Math.max(board.lockH, 1), h - 1);
+    const y = Math.max(0, Math.min(h - notchH, h - board.lockBottom - notchH));
+    return `<path class="outer-board" d="M${w} 0 V${h} H0 V${y + notchH} H${notchW} V${y} H0 V${outerR} A${outerR} ${outerR} 0 0 1 ${w} 0 Z"></path>`;
+}
+
+function dimLine(x1, y1, x2, y2, markerId) {
+    return `<line class="dim-line" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" marker-start="url(#${markerId})" marker-end="url(#${markerId})"></line>`;
+}
+
+function extLine(x1, y1, x2, y2) {
+    return `<line class="ext-line" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"></line>`;
+}
+
+function arrowLine(x1, y1, x2, y2, markerId) {
+    return `<line class="dim-line" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" marker-end="url(#${markerId})"></line>`;
+}
+
+function radiusDimFromCenter(cx, cy, r, angleDeg, text, markerId, labelOffsetX, labelOffsetY) {
+    const radius = Math.max(Number(r || 1), 1);
+    const angle = angleDeg * Math.PI / 180;
+    const ex = cx + Math.cos(angle) * radius;
+    const ey = cy + Math.sin(angle) * radius;
+    const tx = (cx + ex) / 2 + (labelOffsetX || 0);
+    const ty = (cy + ey) / 2 + (labelOffsetY || 0);
+    return `${arrowLine(cx, cy, ex, ey, markerId)}${svgText(tx, ty, text, "middle")}`;
+}
+
+function radiusDimForChord(x1, y1, x2, y2, r, markerId, text, labelOffsetX, labelOffsetY) {
+    const radius = Math.max(Number(r || 1), 1);
+    const dx = x2 - x1;
+    const dy = y2 - y1;
+    const chord = Math.sqrt(dx * dx + dy * dy);
+    if (!Number.isFinite(chord) || chord <= 0 || chord > radius * 2) return "";
+    const mx = (x1 + x2) / 2;
+    const my = (y1 + y2) / 2;
+    const centerOffset = Math.sqrt(Math.max(radius * radius - (chord / 2) * (chord / 2), 0));
+    const nx = -dy / chord;
+    const ny = dx / chord;
+    const c1 = {x: mx + nx * centerOffset, y: my + ny * centerOffset};
+    const c2 = {x: mx - nx * centerOffset, y: my - ny * centerOffset};
+    const center = (c1.x + c1.y) >= (c2.x + c2.y) ? c1 : c2;
+    const v1x = (x1 - center.x) / radius;
+    const v1y = (y1 - center.y) / radius;
+    const v2x = (x2 - center.x) / radius;
+    const v2y = (y2 - center.y) / radius;
+    let bx = v1x + v2x;
+    let by = v1y + v2y;
+    let len = Math.sqrt(bx * bx + by * by);
+    if (len < 0.001) {
+        bx = mx - center.x;
+        by = my - center.y;
+        len = Math.sqrt(bx * bx + by * by) || 1;
+    }
+    const ex = center.x + bx / len * radius;
+    const ey = center.y + by / len * radius;
+    const tx = (center.x + ex) / 2 + (labelOffsetX || 0);
+    const ty = (center.y + ey) / 2 + (labelOffsetY || 0);
+    return `${arrowLine(center.x, center.y, ex, ey, markerId)}${svgText(tx, ty, text, "middle")}`;
+}
+
+function svgText(x, y, text, anchor, rotate) {
+    const transform = rotate ? ` transform="rotate(-90 ${x} ${y})"` : "";
+    return `<text x="${x}" y="${y}" text-anchor="${anchor || "middle"}"${transform}>${escapeHtml(String(text))}</text>`;
+}
+
+function buildGridArcSvg(item, scale) {
+    if (item.kind === "profileArc") {
+        return buildProfileArcSvg(item, scale);
+    }
+    const w = item.width;
+    const rise = item.rise;
+    const side = item.sideLeave || 0;
+    const id = "arrow" + item.id;
+    const mL = 130, mR = 90, mT = 95, mB = side > 0 ? 150 : 105;
+    const svgW = (w + mL + mR) * scale;
+    const svgH = (rise + side + mT + mB) * scale;
+    const viewBox = `${-mL} ${-mT} ${w + mL + mR} ${rise + side + mT + mB}`;
+    const sideLines = side > 0 ? `
+            <path d="M0 ${rise} V${rise + side}"></path>
+            <path d="M${w} ${rise} V${rise + side}"></path>
+            ${dimLine(-58, rise, -58, rise + side, id)}
+            ${extLine(-78, rise, 0, rise)}
+            ${extLine(-78, rise + side, 0, rise + side)}
+            ${svgText(-82, rise + side / 2, Math.round(side), "middle", true)}
+            ${dimLine(w + 58, rise, w + 58, rise + side, id)}
+            ${extLine(w, rise, w + 78, rise)}
+            ${extLine(w, rise + side, w + 78, rise + side)}
+            ${svgText(w + 82, rise + side / 2, Math.round(side), "middle", true)}
+    ` : "";
+
+    return `
+        <svg class="board-svg grid-arc-svg" width="${svgW}" height="${svgH}" viewBox="${viewBox}">
+            <defs>
+                <marker id="${id}" markerWidth="5" markerHeight="5" refX="5" refY="2.5" orient="auto-start-reverse">
+                    <path d="M0 0 L5 2.5 L0 5 Z"></path>
+                </marker>
+            </defs>
+            <path d="M0 ${rise} A${w / 2} ${rise} 0 0 1 ${w} ${rise}"></path>
+            ${sideLines}
+            ${dimLine(0, rise + 46, w, rise + 46, id)}
+            ${extLine(0, rise + 18, 0, rise + 65)}
+            ${extLine(w, rise + 18, w, rise + 65)}
+            ${svgText(w / 2, rise + 76, trimNumber(w), "middle")}
+            ${dimLine(-58, 0, -58, rise, id)}
+            ${extLine(-78, 0, w / 2, 0)}
+            ${extLine(-78, rise, 0, rise)}
+            ${svgText(-82, rise / 2, trimNumber(rise), "middle", true)}
+        </svg>
+    `;
+}
+
+function buildProfileArcSvg(item, scale) {
+    const w = item.width;
+    const rise = item.rise;
+    const side = item.sideLeave || 0;
+    const totalH = rise + side;
+    const id = "arrow" + item.id;
+    const mL = 180, mR = 125, mT = 115, mB = 125;
+    const svgW = (w + mL + mR) * scale;
+    const svgH = (totalH + mT + mB) * scale;
+    const viewBox = `${-mL} ${-mT} ${w + mL + mR} ${totalH + mT + mB}`;
+    const sidePath = side > 0 ? `
+            <path d="M0 ${rise} V${totalH}"></path>
+            <path d="M${w} ${rise} V${totalH}"></path>
+            ${dimLine(w + 54, rise, w + 54, totalH, id)}
+            ${extLine(w, rise, w + 74, rise)}
+            ${extLine(w, totalH, w + 74, totalH)}
+            ${svgText(w + 82, rise + side / 2, trimNumber(side), "middle", true)}
+    ` : "";
+    const radius = rise;
+    const radiusDim = radiusDimFromCenter(w / 2, rise, radius, -90, `R${trimNumber(radius)}`, id, 46, -12);
+    return `
+        <svg class="board-svg grid-arc-svg profile-arc-svg" width="${svgW}" height="${svgH}" viewBox="${viewBox}">
+            <defs>
+                <marker id="${id}" markerWidth="5" markerHeight="5" refX="5" refY="2.5" orient="auto-start-reverse">
+                    <path d="M0 0 L5 2.5 L0 5 Z"></path>
+                </marker>
+            </defs>
+            <path d="M0 ${rise} A${w / 2} ${rise} 0 0 1 ${w} ${rise}"></path>
+            ${sidePath}
+            ${dimLine(0, totalH + 44, w, totalH + 44, id)}
+            ${extLine(0, totalH + 18, 0, totalH + 63)}
+            ${extLine(w, totalH + 18, w, totalH + 63)}
+            ${svgText(w / 2, totalH + 76, trimNumber(w), "middle")}
+            ${dimLine(-82, 0, -82, totalH, id)}
+            ${extLine(-108, 0, w / 2, 0)}
+            ${extLine(-108, totalH, 0, totalH)}
+            ${svgText(-118, totalH / 2, trimNumber(totalH), "middle", true)}
+            ${radiusDim}
+        </svg>
+    `;
+}
+
+function hasArcForGrid(board) {
+    return boardTypeCanUseGrid(board.type, board.holeShape);
+}
+
+function boardTypeCanUseGrid(type, holeShape) {
+    if (type === "standard" || type === "track" || type === "doubleRound" || type === "horn" || type === "offsetArch") return true;
+    return type === "holes" && (holeShape || "circle") === "circle";
+}
+
+function holeCircleCount(board) {
+    if (board.type !== "holes" || board.holeShape === "square") return 0;
+    return Math.max(1, Math.min(parseInt(board.holeCount || 1, 10), 12));
+}
+
+function panelGridPairQuantity(board) {
+    const qty = itemQuantity(board);
+    if (board.type === "holes") return qty * holeCircleCount(board);
+    if (board.type === "doubleRound") return qty * 2;
+    return qty;
+}
+
+function gridExtraLengthMm(board) {
+    if (board.type === "holes") return holeCircleCount(board) * 300;
+    if (board.type === "doubleRound") return 1200;
+    return 600;
+}
+
+function gridLengthMm(board) {
+    if (!board.hasGridBars || !hasArcForGrid(board)) return 0;
+    if (board.type === "horn") {
+        return Math.PI * hornRadiusFromBoard(board);
+    }
+    if (board.type === "holes") {
+        const size = Math.max(Number(board.holeSize || 0), 1);
+        return Math.PI * size * holeCircleCount(board);
+    }
+    if (board.type === "offsetArch") {
+        const w = Math.max(Number(board.width || 1), 1);
+        const r = Math.max(Number(board.archRadius || w), 1);
+        const chord = Math.min(Math.sqrt(w * w + r * r), r * 2);
+        const angle = 2 * Math.asin(chord / (2 * r));
+        return r * angle;
+    }
+    if (board.type === "doubleRound") {
+        const geo = doubleRoundGeometry(board);
+        const arcLen = Math.PI * geo.radius * 2;
+        const sideLen = Math.max(geo.topLength - geo.radius, 0) * 2 + Math.max(geo.bottomLength - geo.radius, 0) * 2;
+        return arcLen + sideLen;
+    }
+    const leftInset = Math.max(0, Number(board.inset ?? board.insetLeft ?? 0));
+    const rightInset = leftInset;
+    const innerW = Math.max(board.width - leftInset - rightInset, 1);
+    const innerH = Math.max(board.height - board.topGap - board.bottomGap, 1);
+    const r = Math.min(innerW / 2, innerH / 2);
+    if (board.type === "track") {
+        return Math.PI * r * 2 + Math.max(innerH - r * 2, 0) * 2;
+    }
+    return Math.PI * r + Math.max(innerH - r, 0) * 2;
+}
+
+function standaloneGridLengthMm(item) {
+    return halfEllipseLength(item.width / 2, item.rise) + (item.sideLeave || 0) * 2;
+}
+
+function halfEllipseLength(a, b) {
+    const perimeter = Math.PI * (3 * (a + b) - Math.sqrt((3 * a + b) * (a + 3 * b)));
+    return perimeter / 2;
+}
+
+
+
+function trimNumber(value) {
+    const num = Number(value);
+    if (!Number.isFinite(num)) return "";
+    return Number.isInteger(num) ? String(num) : String(Number(num.toFixed(1)));
+}
+
+
+function readDiscountTotal() {
+    if (!els.discountPrice) return null;
+    const raw = els.discountPrice.value.trim();
+    if (!raw) return null;
+    const value = Number(raw);
+    return Number.isFinite(value) ? Math.floor(Math.max(value, 0)) : null;
+}
+
+
+function buildPriceLines(quote) {
+    const lines = [];
+    lines.push(`计价口径：${quote.priceLabel}`);
+    quote.boardLines.forEach(line => lines.push(line));
+    lines.push(`板子材料：${quote.boardMaterial}元`);
+    lines.push(`板子加工：${quote.boardProcess}元`);
+    if (quote.gridLines.length) {
+        quote.gridLines.forEach(line => lines.push(line));
+        lines.push(`格条材料：${quote.gridMaterial.toFixed(2)}元`);
+        lines.push(`弧加工：${quote.gridProcess}元`);
+    }
+    if (quote.discountTotal !== null) {
+        lines.push(`计算金额：${quote.calculatedTotal}元`);
+        const diff = quote.calculatedTotal - quote.discountTotal;
+        if (diff > 0) {
+            lines.push(`已优惠${diff}元，合计${quote.discountTotal}元`);
+        } else if (diff < 0) {
+            lines.push(`手动加价${Math.abs(diff)}元，合计${quote.discountTotal}元`);
+        } else {
+            lines.push(`优惠价格同计算金额，合计${quote.discountTotal}元`);
+        }
+    }
+    lines.push(`合计：${quote.total}元`);
+    return lines;
+}
+
+
+function pushUnique(list, value) {
+    if (!list.includes(value)) list.push(value);
+}
+
+function renderQuote() {
+    const quote = calcQuote();
+    const lines = buildPriceLines(quote);
+    els.paperFee.textContent = quote.total + "元";
+    els.paperTotal.textContent = quote.total + "元";
+    els.quoteBox.innerHTML = lines.map(line => `<div>${escapeHtml(line)}</div>`).join("");
+}
+
+
+function buildDrawingMaterialSummary(quote) {
+    const names = [];
+    if (quote.panelCount) names.push(els.materialName.value.trim() || "8MM铝塑板");
+    quote.gridTypeLabels.forEach(label => names.push(label));
+    return Array.from(new Set(names));
+}
+
+function buildDrawingQuantitySummary(quote) {
+    const counts = new Map();
+
+    function add(name, unit, qty) {
+        const key = `${name}|${unit}`;
+        counts.set(key, (counts.get(key) || 0) + qty);
+    }
+
+    boards.forEach(item => {
+        if (item.kind === "gridArc") {
+            add(gridLabel(item.gridType), "对", 1);
+        } else if (item.kind === "profileArc") {
+            add(profileLabel(item.profileCategory), "对", 1);
+        } else {
+            add(els.materialName.value.trim() || "8MM铝塑板", "块", 1);
+            if (item.hasGridBars && hasArcForGrid(item)) add(gridLabel(item.gridType), "对", 1);
+        }
+    });
+
+    return Array.from(counts.entries()).map(([key, qty]) => {
+        const [name, unit] = key.split("|");
+        return `${name}${qty}${unit}`;
+    });
+}
+
+
+async function saveDrawingOrder() {
+    if (!boards.length) {
+        alert("请先生成至少一个图形。");
+        return;
+    }
+
+    await resolveCustomerBeforeSave();
+    const canvas = await renderPaperCanvas();
+    const imageData = canvas.toDataURL("image/png");
+    const quote = calcQuote();
+    const resp = await fetch("/api/drawing-orders", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({
+            image_data: imageData,
+            drawing: getDrawingPayload(),
+            price_detail: buildPriceLines(quote)
+        })
+    });
+    const data = await resp.json();
+    if (!data.ok) {
+        alert(data.message || "保存失败");
+        return;
+    }
+    window.location.href = data.url;
+}
+
+async function renderPaperCanvas() {
+    return await html2canvas(document.getElementById("paper"), {
+        scale: 2,
+        backgroundColor: "#ffffff",
+        useCORS: true
+    });
+}
+
+async function copyPaper() {
+    try {
+        if (!navigator.clipboard || !window.ClipboardItem) {
+            alert("当前浏览器暂不支持直接复制，请使用下载图片。");
+            return;
+        }
+        const canvas = await renderPaperCanvas();
+        canvas.toBlob(async blob => {
+            await navigator.clipboard.write([new ClipboardItem({"image/png": blob})]);
+            alert("已复制图片。");
+        }, "image/png");
+    } catch (error) {
+        alert("复制失败，请改用下载图片。");
+    }
+}
+
+async function downloadPaper() {
+    const canvas = await renderPaperCanvas();
+    const a = document.createElement("a");
+    a.href = canvas.toDataURL("image/png");
+    a.download = "铝塑板图纸.png";
+    a.click();
+}
+
+function printPaper() {
+    const paper = document.getElementById("paper").outerHTML;
+    const styles = Array.from(document.querySelectorAll("style, link[rel='stylesheet']"))
+        .map(node => node.outerHTML)
+        .join("");
+    const win = window.open("", "_blank");
+    win.document.write(`<html><head><title>打印图纸</title>${styles}</head><body class="print-drawing-body">${paper}</body></html>`);
+    win.document.close();
+    win.focus();
+    setTimeout(() => win.print(), 300);
+}
+
+function escapeHtml(value) {
+    return value.replace(/[&<>"']/g, ch => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;"
+    }[ch]));
+}
+
+
+/* 雕弯材料系统 */
+
+const __originInitDrawingTool = initDrawingTool;
+initDrawingTool = function() {
+    __originInitDrawingTool();
+    els.drawingOrderNo = document.getElementById("drawingOrderNo");
+    initDwMaterialSelects();
+    refreshCurrentPrices();
+    renderAll();
+};
+
+function inferDwKind(material) {
+    if (!material) return "";
+    if (material.dw_kind) return material.dw_kind;
+    const text = `${material.name || ""} ${material.code || ""} ${material.category || ""}`;
+    if (text.includes("4016") || text.includes("光启") || text.includes("固定")) return "fixed";
+    if (text.includes("25内带边") || text.includes("外框")) return "frame";
+    if (text.includes("格条")) return "grid";
+    return "board";
+}
+
+function dwMaterialsByKind(kind) {
+    return DRAWING_MATERIALS.filter(item => inferDwKind(item) === kind);
+}
+
+function firstMaterialByKind(kind) {
+    return dwMaterialsByKind(kind)[0] || null;
+}
+
+function materialRule(name, field) {
+    const value = Number(drawingMaterialByName(name)?.[field] || 0);
+    return Number.isFinite(value) && value > 0 ? value : 0;
+}
+
+function fillSelect(select, materials, preferred) {
+    if (!select) return;
+    const old = select.value || preferred || "";
+    select.innerHTML = materials.map(item => `<option value="${escapeHtml(item.name)}">${escapeHtml(item.name)}</option>`).join("");
+    if (materials.some(item => item.name === old)) {
+        select.value = old;
+    } else if (preferred && materials.some(item => item.name === preferred)) {
+        select.value = preferred;
+    } else if (materials.length) {
+        select.value = materials[0].name;
+    }
+}
+
+function initDwMaterialSelects() {
+    fillSelect(els.materialName, dwMaterialsByKind("board"), "8MM铝塑大版");
+    fillSelect(els.panelGridType, dwMaterialsByKind("grid"), "13*13格条");
+    fillSelect(els.gridType, dwMaterialsByKind("grid"), "13*13格条");
+    syncProfileControls();
+}
+
+function profileConfig(category) {
+    return PROFILE_TYPES[category] || PROFILE_TYPES.frame;
+}
+
+function profileKindFromCategory(category) {
+    return category === "fixed" ? "fixed" : "frame";
+}
+
+function profileLabel(category) {
+    const kind = profileKindFromCategory(category);
+    const selected = els.profileMaterial && els.profileMaterial.value;
+    if (selected && drawingMaterialByName(selected) && inferDwKind(drawingMaterialByName(selected)) === kind) return selected;
+    const first = firstMaterialByKind(kind);
+    return first ? first.name : profileConfig(category).label;
+}
+
+function profileItemLabel(item) {
+    return item.profileMaterialName || profileLabel(item.profileCategory);
+}
+
+function materialCountUnit(name, fallback) {
+    const unit = (drawingMaterialByName(name)?.unit || "").trim();
+    if (unit.includes("支")) return "支";
+    if (unit.includes("对")) return "对";
+    if (unit.includes("块")) return "块";
+    return fallback;
+}
+
+function profileUnitForItem(item) {
+    return materialCountUnit(profileItemLabel(item), "支");
+}
+
+function profileUsesLengthPricing(item) {
+    const unit = (drawingMaterialByName(profileItemLabel(item))?.unit || "").toLowerCase();
+    return unit.includes("米") || unit.includes("/m") || unit.includes("每米");
+}
+
+function syncProfileControls() {
+    const cfg = profileConfig(activeProfileCategory);
+    els.profileTitle.textContent = cfg.title;
+    fillSelect(els.profileMaterial, dwMaterialsByKind(profileKindFromCategory(activeProfileCategory)), cfg.label);
+    if (els.profileQty) {
+        const qtyLabel = els.profileQty.closest(".form-line")?.querySelector("label");
+        if (qtyLabel) qtyLabel.textContent = "数量（支）";
+    }
+    if (els.profileAssemblyLine) {
+        els.profileAssemblyLine.hidden = activeProfileCategory !== "fixed";
+        if (activeProfileCategory !== "fixed") els.profileAssembly.checked = false;
+    }
+}
+
+function gridLabel(type) {
+    const legacy = {
+        grid13: "13*13格条",
+        euro: "欧式格条",
+        triangle: "三角菱形格条"
+    };
+    if (legacy[type]) return legacy[type];
+    if (drawingMaterialByName(type)) return type;
+    return type || "13*13格条";
+}
+
+function gridConfig(type) {
+    return {label: gridLabel(type)};
+}
+
+function panelMaterialForBoard(board) {
+    if (board.materialName) {
+        return drawingMaterialByName(board.materialName) || {name: board.materialName};
+    }
+    if (board.type === "small") {
+        return drawingMaterialByName("8MM铝塑小板") || dwMaterialsByKind("board").find(item => item.name.includes("小板")) || drawingMaterialByName(els.materialName.value) || firstMaterialByKind("board");
+    }
+    return drawingMaterialByName(els.materialName.value) || firstMaterialByKind("board");
+}
+
+function panelMaterialLabelForBoard(board) {
+    const material = panelMaterialForBoard(board);
+    return material ? material.name : (board.type === "small" ? "8MM铝塑小板" : "8MM铝塑大版");
+}
+
+function panelUnitPrice(board) {
+    return materialUnitPrice(panelMaterialLabelForBoard(board), currentPrices.board_material_price, itemColorName(board));
+}
+
+function panelProcessPrice(board) {
+    return materialProcessPrice(panelMaterialLabelForBoard(board), currentPrices.board_process_price);
+}
+
+function smallBoardExtraFee(board, owned) {
+    if (owned || board.type !== "small") return 0;
+    const materialName = panelMaterialLabelForBoard(board);
+    const sizeLimit = materialRule(materialName, "size_limit_mm");
+    const extraPrice = materialRule(materialName, "size_extra_price");
+    if (!sizeLimit || !extraPrice) return 0;
+    const minSize = Math.min(Number(board.width || 0), Number(board.height || 0));
+    return minSize > sizeLimit ? extraPrice : 0;
+}
+
+function gridIsCustomerOwned(item) {
+    const note = item.remark || "";
+    return note.includes("顾客自带材料") || note.includes("顾客自带格条");
+}
+
+function profileIsCustomerOwned(item) {
+    const note = item.remark || "";
+    return note.includes("顾客自带材料") || note.includes("顾客自带型材");
+}
+
+function boardIsCustomerOwned(board) {
+    const note = board.remark || "";
+    return note.includes("顾客自带材料") || note.includes("顾客自带板子");
+}
+
+function readProfileFromForm() {
+    return {
+        id: selectedId || nextBoardId++,
+        kind: "profileArc",
+        profileCategory: activeProfileCategory,
+        profileMaterialName: els.profileMaterial.value || profileLabel(activeProfileCategory),
+        colorName: currentColorName(),
+        boardNo: els.profileNo.value.trim(),
+        quantity: readQuantity("profileQty"),
+        remark: els.boardRemark.value.trim(),
+        assembled: activeProfileCategory === "fixed" && !!els.profileAssembly?.checked,
+        width: Math.max(readNumber("profileW", 1), 1),
+        rise: Math.max(readNumber("profileRise", 1), 1),
+        sideLeave: Math.max(readNumber("profileSide", 0), 0),
+        x: 80,
+        y: 50
+    };
+}
+
+function writeGridToForm(item) {
+    els.gridType.value = gridLabel(item.gridType || "13*13格条");
+    if (itemColorName(item) && els.colorName) els.colorName.value = itemColorName(item);
+    els.gridNo.value = item.boardNo || "";
+    if (els.gridQty) els.gridQty.value = itemQuantity(item);
+    els.boardRemark.value = item.remark || "";
+    els.gridW.value = trimNumber(item.width || 723);
+    els.gridRise.value = trimNumber(item.rise || 361.5);
+    els.gridSide.value = trimNumber(item.sideLeave || 0);
+}
+
+function writeProfileToForm(item) {
+    activeProfileCategory = item.profileCategory || "frame";
+    syncProfileControls();
+    els.profileMaterial.value = item.profileMaterialName || profileLabel(activeProfileCategory);
+    if (itemColorName(item) && els.colorName) els.colorName.value = itemColorName(item);
+    els.profileNo.value = item.boardNo || "";
+    if (els.profileQty) els.profileQty.value = itemQuantity(item);
+    els.boardRemark.value = item.remark || "";
+    if (els.profileAssembly) els.profileAssembly.checked = !!item.assembled;
+    els.profileW.value = trimNumber(item.width || 723);
+    els.profileRise.value = trimNumber(item.rise || 361.5);
+    els.profileSide.value = trimNumber(item.sideLeave || 0);
+}
+
+function writeBoardToForm(board) {
+    if (board.kind === "gridArc") {
+        switchCategory("grid");
+        writeGridToForm(board);
+        return;
+    }
+    if (board.kind === "profileArc") {
+        switchCategory(board.profileCategory || "frame");
+        writeProfileToForm(board);
+        return;
+    }
+    switchCategory("panel");
+    if (board.materialName && els.materialName) {
+        fillSelect(els.materialName, dwMaterialsByKind("board"), board.materialName);
+        els.materialName.value = board.materialName;
+    }
+    if (itemColorName(board) && els.colorName) els.colorName.value = itemColorName(board);
+    syncBoardTypeOptionsByMaterial();
+    els.boardType.value = board.type;
+    els.boardNo.value = board.boardNo || "";
+    if (els.boardQty) els.boardQty.value = itemQuantity(board);
+    els.boardRemark.value = board.remark || "";
+    els.totalW.value = Math.round(board.width);
+    els.totalH.value = Math.round(board.height);
+    const inset = Number(board.inset ?? board.insetLeft ?? 0);
+    els.inset.value = Math.round(inset);
+    els.topGap.value = Math.round(board.topGap || 0);
+    els.bottomGap.value = Math.round(board.bottomGap || 0);
+    els.hornTopGap.value = trimNumber(board.topGap || 0);
+    els.hornSubHeight.value = trimNumber(board.hornSubHeight || hornRadiusFromBoard(board) + (board.topGap || 0));
+    els.hornFoot.value = trimNumber(board.hornFoot || 0);
+    if (els.holeShape) els.holeShape.value = board.holeShape || "circle";
+    if (els.holeCount) els.holeCount.value = Math.max(Math.round(board.holeCount || 1), 1);
+    if (els.holeSize) els.holeSize.value = trimNumber(board.holeSize || 90);
+    if (els.holeTop) els.holeTop.value = trimNumber(board.holeTop || 0);
+    if (els.holeLeft) els.holeLeft.value = trimNumber(board.holeLeft || 0);
+    if (els.holeGap) els.holeGap.value = trimNumber(board.holeGap || 0);
+    if (els.holeCenter) els.holeCenter.checked = !!board.holeCenter;
+    if (els.archRadius) els.archRadius.value = trimNumber(board.archRadius || board.width || 1);
+    if (els.archInset) els.archInset.value = trimNumber(board.archInset || 103);
+    if (els.archBottomGap) els.archBottomGap.value = trimNumber(board.archBottomGap || 0);
+    if (els.doubleRoundGap) {
+        const drTopGap = Number(board.doubleRoundTopGap ?? board.doubleRoundEdgeGap ?? board.topGap ?? 150);
+        const drBottomGap = Number(board.doubleRoundBottomGap ?? board.bottomGap ?? drTopGap);
+        els.doubleRoundSymmetric.checked = board.doubleRoundSymmetric !== false;
+        els.doubleRoundTopGap.value = trimNumber(drTopGap);
+        els.doubleRoundBottomGap.value = trimNumber(drBottomGap);
+        els.doubleRoundGap.value = trimNumber(board.doubleRoundGap ?? 200);
+        els.doubleRoundTopLength.value = trimNumber(board.doubleRoundTopLength ?? 0);
+    }
+    els.hasGridBars.checked = !!board.hasGridBars;
+    els.panelGridType.value = gridLabel(board.gridType || "13*13格条");
+    els.hasLock.checked = !!board.hasLock;
+    if (els.lockSide) els.lockSide.value = board.lockSide || "right";
+    els.lockW.value = Math.round(board.lockW || 88);
+    els.lockH.value = Math.round(board.lockH || 90);
+    els.lockBottom.value = Math.round(board.lockBottom || 910);
+    updatePanelToggles();
+}
+
+function buildBoardCaption(board) {
+    const material = escapeHtml("8MM铝塑板");
+    const color = escapeHtml(itemColorName(board));
+    const qty = itemQuantity(board);
+    const gridQty = panelGridPairQuantity(board);
+    const gridText = board.hasGridBars && hasArcForGrid(board) ? `配${escapeHtml(gridLabel(board.gridType))}${gridQty}对` : "不配格条";
+    const noLine = board.boardNo ? `<div>单号：${escapeHtml(board.boardNo)}</div>` : "";
+    const remarkLine = board.remark ? `<div class="board-red-remark">${escapeHtml(board.remark)}</div>` : "";
+    return `
+        <div class="board-caption">
+            ${noLine}
+            <div>${color}${material}${qty}块</div>
+            <div>${gridText}</div>
+            ${remarkLine}
+        </div>
+    `;
+}
+
+function buildGridCaption(item) {
+    const color = escapeHtml(itemColorName(item));
+    const qty = itemQuantity(item);
+    const noLine = item.boardNo ? `<div>单号：${escapeHtml(item.boardNo)}</div>` : "";
+    const remarkLine = item.remark ? `<div class="board-red-remark">${escapeHtml(item.remark)}</div>` : "";
+    return `
+        <div class="board-caption">
+            ${noLine}
+            <div>${color}${escapeHtml(gridLabel(item.gridType))}${qty}对</div>
+            ${remarkLine}
+        </div>
+    `;
+}
+
+function buildProfileCaption(item) {
+    const color = escapeHtml(itemColorName(item));
+    const qty = itemQuantity(item);
+    const unit = profileUnitForItem(item);
+    const noLine = item.boardNo ? `<div>单号：${escapeHtml(item.boardNo)}</div>` : "";
+    const remarkLine = item.remark ? `<div class="board-red-remark">${escapeHtml(item.remark)}</div>` : "";
+    const assemblyLine = item.profileCategory === "fixed" ? `<div>${item.assembled ? "组装" : "不组装"}</div>` : "";
+    return `
+        <div class="board-caption">
+            ${noLine}
+            <div>${color}${escapeHtml(profileItemLabel(item))}${qty}${escapeHtml(unit)}</div>
+            ${assemblyLine}
+            ${remarkLine}
+        </div>
+    `;
+}
+
+function profileMaterialPriceForItem(item) {
+    return materialUnitPrice(profileItemLabel(item), currentPrices.grid_material_price, itemColorName(item));
+}
+
+function profileProcessPriceForItem(item) {
+    return materialProcessPrice(profileItemLabel(item), currentPrices.grid_process_price);
+}
+
+function calcQuote() {
+    const panelCount = boards
+        .filter(item => !itemIsArc(item))
+        .reduce((sum, item) => sum + itemQuantity(item), 0);
+    let gridPairCount = 0;
+    let boardMaterial = 0;
+    let boardProcess = 0;
+    let gridMaterial = 0;
+    let gridProcess = 0;
+    let profileSupportCount = 0;
+    const boardLines = [];
+    const gridLines = [];
+    const gridTypeLabels = [];
+
+    boards.forEach((item, index) => {
+        const qty = itemQuantity(item);
+        if (item.kind === "gridArc") {
+            const label = gridLabel(item.gridType);
+            const lenMm = standaloneGridLengthMm(item);
+            const billedLenMm = lenMm + 600;
+            const unitPrice = gridMaterialPrice(item.gridType, itemColorName(item));
+            const processPrice = gridProcessPrice(item.gridType);
+            const materialFee = billedLenMm / 1000 * unitPrice;
+            gridPairCount += qty;
+            gridMaterial += materialFee * qty;
+            gridProcess += processPrice * qty;
+            pushUnique(gridTypeLabels, label);
+            gridLines.push(`第${index + 1}项${label}${qty}对：半弧${(lenMm / 1000).toFixed(2)}米 + 每对余量0.60米 = ${(billedLenMm / 1000).toFixed(2)}米 × ${unitPrice}元 × ${qty}对 + 弧加工${processPrice}元 × ${qty}对`);
+            return;
+        }
+
+        if (item.kind === "profileArc") {
+            const label = profileItemLabel(item);
+            const lenMm = standaloneGridLengthMm(item);
+            const billedLenMm = lenMm + 600;
+            const unitPrice = profileMaterialPriceForItem(item);
+            const processPrice = profileProcessPriceForItem(item);
+            const unit = profileUnitForItem(item);
+            const lengthPricing = profileUsesLengthPricing(item);
+            const isFixed = item.profileCategory === "fixed" || label.includes("4016") || label.includes("光启");
+            const owned = profileIsCustomerOwned(item);
+            const materialFee = owned ? 0 : (lengthPricing && !isFixed ? billedLenMm / 1000 * unitPrice : unitPrice);
+            const assemblyPrice = materialRule(label, "assembly_price");
+            const assemblyFee = isFixed && item.assembled ? assemblyPrice : 0;
+            if (unit === "对") {
+                gridPairCount += qty;
+            } else {
+                profileSupportCount += qty;
+            }
+            gridMaterial += materialFee * qty;
+            gridProcess += (processPrice + assemblyFee) * qty;
+            pushUnique(gridTypeLabels, label);
+            if (!lengthPricing || isFixed) {
+                const ownedText = owned ? "顾客自带材料，材料0元" : `材料${unitPrice}元`;
+                gridLines.push(`第${index + 1}项${label}${qty}${unit}：${ownedText} × ${qty}${unit} + 加工${processPrice}元 × ${qty}${unit}${isFixed ? " + " + (item.assembled ? `组装${assemblyPrice}元 × ${qty}${unit}` : "不组装") : ""}`);
+            } else {
+                gridLines.push(`第${index + 1}项${label}${qty}${unit}：半弧${(lenMm / 1000).toFixed(2)}米 + 每${unit}余量0.60米 = ${(billedLenMm / 1000).toFixed(2)}米 × ${owned ? 0 : unitPrice}元 × ${qty}${unit} + 弧加工${processPrice}元 × ${qty}${unit}`);
+            }
+            return;
+        }
+
+        const materialLabel = panelMaterialLabelForBoard(item);
+        const owned = boardIsCustomerOwned(item);
+        const unitPrice = panelUnitPrice(item);
+        const processPrice = panelProcessPrice(item);
+        const extraFee = smallBoardExtraFee(item, owned);
+
+        boardProcess += (processPrice + extraFee) * qty;
+        if (owned) {
+            boardLines.push(`第${index + 1}项${materialLabel}${qty}块：红字备注含顾客自带，材料0元 + 加工${processPrice}元 × ${qty}块${extraFee ? " + 大尺寸加收" + extraFee + "元 × " + qty + "块" : ""}`);
+        } else {
+            boardMaterial += unitPrice * qty;
+            boardLines.push(`第${index + 1}项${materialLabel}${qty}块：材料${unitPrice}元 × ${qty}块 + 加工${processPrice}元 × ${qty}块${extraFee ? " + 大尺寸加收" + extraFee + "元 × " + qty + "块" : ""}`);
+        }
+
+        const lenMm = gridLengthMm(item);
+        if (lenMm > 0) {
+            const label = gridLabel(item.gridType);
+            const billedLenMm = lenMm + gridExtraLengthMm(item);
+            const unitPrice = gridMaterialPrice(item.gridType, itemColorName(item));
+            const processPrice = gridProcessPrice(item.gridType);
+            const customerOwnedGrid = gridIsCustomerOwned(item);
+            const hornPairPrice = materialRule(label, "horn_pair_price");
+            const hornFixedPrice = item.type === "horn" && hornPairPrice > 0;
+            const materialFee = customerOwnedGrid ? 0 : (hornFixedPrice ? hornPairPrice : billedLenMm / 1000 * unitPrice);
+            const processFee = hornFixedPrice ? 0 : processPrice;
+            const pairQty = panelGridPairQuantity(item);
+            gridPairCount += pairQty;
+            pushUnique(gridTypeLabels, label);
+            gridMaterial += materialFee * qty;
+            gridProcess += processFee * pairQty;
+            if (hornFixedPrice) {
+                gridLines.push(`第${index + 1}项配${label}${pairQty}对：羊角固定价${customerOwnedGrid ? 0 : hornPairPrice}元 x ${qty}块`);
+            } else {
+                gridLines.push(`第${index + 1}项配${label}${pairQty}对：实长${(lenMm / 1000).toFixed(2)}米 + 余量${(gridExtraLengthMm(item) / 1000).toFixed(2)}米 = ${(billedLenMm / 1000).toFixed(2)}米 x ${customerOwnedGrid ? 0 : unitPrice}元 x ${qty}块 + 弯圆加工${processFee}元 x ${pairQty}对`);
+            }
+        } else if (item.hasGridBars) {
+            gridLines.push(`第${index + 1}项${qty}块格条：该板型没有弧度，暂不计算格条`);
+        }
+    });
+
+    const calculatedTotalRaw = boardMaterial + boardProcess + gridMaterial + gridProcess;
+    const calculatedTotal = Math.floor(Math.max(calculatedTotalRaw, 0));
+    const discountTotal = readDiscountTotal();
+    const total = discountTotal === null ? calculatedTotal : discountTotal;
+    return { panelCount, gridPairCount, profileSupportCount, boardMaterial, boardProcess, gridMaterial, gridProcess, calculatedTotalRaw, calculatedTotal, discountTotal, total, boardLines, gridLines, gridTypeLabels, prices: Object.assign({}, currentPrices), priceLabel: currentCustomerPriceLabel };
+}
+
+function collectDrawingMaterialNames() {
+    const names = [];
+    boards.forEach(item => {
+        if (item.kind === "gridArc") pushUnique(names, gridLabel(item.gridType));
+        else if (item.kind === "profileArc") pushUnique(names, profileItemLabel(item));
+        else {
+            pushUnique(names, panelMaterialLabelForBoard(item));
+            if (item.hasGridBars) pushUnique(names, gridLabel(item.gridType));
+        }
+    });
+    if (!names.length) pushUnique(names, els.materialName.value.trim() || "8MM铝塑大版");
+    return names;
+}
+
+function collectDrawingColorNames() {
+    const names = [];
+    boards.forEach(item => pushUnique(names, itemColorName(item)));
+    return names.filter(Boolean);
+}
+
+function collectDrawingQuantityParts() {
+    return [buildQuantityText(calcQuote())];
+}
+
+function buildQuantityText(quote) {
+    const panelCount = quote.panelCount || 0;
+    const pairCount = quote.gridPairCount || 0;
+    const supportCount = quote.profileSupportCount || 0;
+    const parts = [];
+    if (panelCount) parts.push(`${panelCount}块`);
+    if (pairCount) parts.push(`${pairCount}对`);
+    if (supportCount) parts.push(`${supportCount}支`);
+    return parts.length ? parts.join("") : "0块";
+}
+
+function syncPaper() {
+    els.paperShop.textContent = els.shopName.value.trim() || "-";
+    els.paperDate.textContent = todayText;
+    const quote = calcQuote();
+    els.paperMaterial.textContent = collectDrawingMaterialNames().join("\n");
+    els.paperQty.textContent = buildQuantityText(quote);
+    renderQuote();
+}
+
+function firstFilledBoardNo() {
+    const manual = els.drawingOrderNo ? els.drawingOrderNo.value.trim() : "";
+    if (manual) return manual;
+    const item = boards.find(board => (board.boardNo || "").trim());
+    return item ? item.boardNo.trim() : "";
+}
+
+function getDrawingPayload() {
+    const quote = calcQuote();
+    const materialSummary = collectDrawingMaterialNames();
+    const colorSummary = collectDrawingColorNames();
+    return {
+        schema_version: 1,
+        customer_id: els.customerId.value || "",
+        shop_name: els.shopName.value.trim(),
+        manual_order_no: firstFilledBoardNo(),
+        material_name: materialSummary[0] || els.materialName.value.trim(),
+        color_name: colorSummary[0] || els.colorName.value.trim(),
+        global_remark: "",
+        red_remark: "",
+        quantity: quote.panelCount,
+        grid_pair_quantity: quote.gridPairCount,
+        total_amount: quote.total,
+        created_date_text: todayText,
+        material_summary: materialSummary,
+        color_summary: colorSummary,
+        quantity_summary: collectDrawingQuantityParts(),
+        boards: boards.map(board => {
+            const item = Object.assign({}, board);
+            item.quantity = itemQuantity(item);
+            if (!itemIsArc(item)) item.materialName = panelMaterialLabelForBoard(item);
+            if (item.kind === "profileArc") item.profileMaterialName = profileItemLabel(item);
+            item.colorName = itemColorName(item);
+            item.color_name = item.colorName;
+            return item;
+        }),
+        price_summary: {
+            board_material: quote.boardMaterial,
+            board_process: quote.boardProcess,
+            grid_material: Number(quote.gridMaterial.toFixed(2)),
+            grid_process: quote.gridProcess,
+            calculated_total: quote.calculatedTotal,
+            discount_total: quote.discountTotal,
+            total: quote.total,
+            prices: quote.prices,
+            price_label: quote.priceLabel
+        }
+    };
+}
+
+
+/* DW board material type limit */
+function currentBoardMaterialName() {
+    return els.materialName ? (els.materialName.value || "") : "";
+}
+
+function isCurrentSmallBoardMaterial() {
+    return currentBoardMaterialName().includes("小板");
+}
+
+function syncBoardTypeOptionsByMaterial() {
+    if (!els.boardType || !els.materialName) return;
+
+    const isSmallMaterial = isCurrentSmallBoardMaterial();
+    const allowed = isSmallMaterial
+        ? new Set(["horn", "small"])
+        : new Set(["standard", "square", "track", "doubleRound", "holes", "offsetArch"]);
+
+    Array.from(els.boardType.options).forEach(opt => {
+        const ok = allowed.has(opt.value);
+        opt.hidden = !ok;
+        opt.disabled = !ok;
+    });
+
+    if (!allowed.has(els.boardType.value)) {
+        els.boardType.value = isSmallMaterial ? "horn" : "standard";
+    }
+
+    let hint = document.getElementById("boardTypeLimitHint");
+    if (!hint) {
+        hint = document.createElement("div");
+        hint.id = "boardTypeLimitHint";
+        hint.className = "field-help board-type-limit-hint";
+        els.boardType.closest(".form-line").appendChild(hint);
+    }
+
+    hint.textContent = isSmallMaterial
+        ? "8MM铝塑小板可生成：羊角、小板。"
+        : "大版板材可生成：标准、无圆、轨道、双圆头、圆/方孔、偏圆洞。";
+
+    updatePanelToggles();
+}
+
+const __dwLimitInitDrawingTool = initDrawingTool;
+initDrawingTool = function() {
+    __dwLimitInitDrawingTool();
+
+    if (els.materialName) {
+        els.materialName.addEventListener("change", () => {
+            syncBoardTypeOptionsByMaterial();
+            renderAll();
+        });
+    }
+
+    syncBoardTypeOptionsByMaterial();
+};
+
+const __dwLimitReadBoardFromForm = readBoardFromForm;
+readBoardFromForm = function() {
+    syncBoardTypeOptionsByMaterial();
+    return __dwLimitReadBoardFromForm();
+};
+
+document.addEventListener("DOMContentLoaded", initDrawingTool);
+</script>
+{% endblock %}

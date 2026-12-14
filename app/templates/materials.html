@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% block title %}材料管理 - 铝铝顺{% endblock %}
+{% block content %}
+<div class="page-head">
+    <div>
+        <h1>材料管理</h1>
+        <p>垭口套与雕弯材料分开计价；停用材料不会影响历史订单。</p>
+    </div>
+    <a class="btn primary" href="/materials/new">新增材料</a>
+</div>
+
+<section class="panel">
+    <form class="toolbar" method="get" action="/materials">
+        <input name="q" value="{{ q }}" placeholder="搜索编号 / 名称 / 颜色 / 用途">
+        <button type="submit">查询</button>
+        <a class="btn" href="/materials">重置</a>
+        {% if show_disabled %}
+        <a class="btn" href="/materials">隐藏停用</a>
+        {% else %}
+        <a class="btn" href="/materials?show_disabled=1">显示停用</a>
+        {% endif %}
+    </form>
+
+    {% if materials %}
+    <table class="data-table materials-table">
+        <thead>
+            <tr>
+                <th class="w-code">编号</th>
+                <th>用途</th>
+                <th>分类</th>
+                <th>名称</th>
+                <th>看面</th>
+                <th>包套</th>
+                <th>大面宽</th>
+                <th>适用墙厚</th>
+                <th>单价</th>
+                <th>加工费</th>
+                <th>附加规则</th>
+                <th>状态</th>
+                <th class="w-action">操作</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for m in materials %}
+            <tr class="{% if m.enabled == 0 %}is-disabled-row{% endif %}">
+                <td>{{ m.code or '-' }}</td>
+                <td>{{ '雕弯' if m.material_scope == 'drawing' else '垭口套' }}</td>
+                <td>{{ m.category or '-' }}</td>
+                <td>{{ m.name }}</td>
+                <td>{{ (m.face_view_mm ~ '看面') if m.material_scope != 'drawing' else '-' }}</td>
+                <td>{{ m.package_type if m.material_scope != 'drawing' else '-' }}</td>
+                <td>{{ (m.main_width_mm ~ ' mm') if m.material_scope != 'drawing' else '-' }}</td>
+                <td>{{ (m.fit_wall_min_mm ~ '-' ~ m.fit_wall_max_mm ~ ' mm') if m.material_scope != 'drawing' else '-' }}</td>
+                <td>¥{{ "%.2f"|format(m.unit_price) }}/{{ m.unit or '-' }}</td>
+                <td>{{ ('¥%.2f'|format(m.process_price or 0)) if m.material_scope == 'drawing' else '-' }}</td>
+                <td class="cell-note">
+                    {% if m.size_limit_mm and m.size_extra_price %}小板&gt;{{ m.size_limit_mm|int }}mm +¥{{ m.size_extra_price|int }}{% endif %}
+                    {% if m.horn_pair_price %}羊角 ¥{{ m.horn_pair_price|int }}/对{% endif %}
+                    {% if m.assembly_price %}组装 +¥{{ m.assembly_price|int }}/支{% endif %}
+                    {% if not m.size_extra_price and not m.horn_pair_price and not m.assembly_price %}-{% endif %}
+                </td>
+                <td>{{ '启用' if m.enabled != 0 else '停用' }}</td>
+                <td class="row-actions">
+                    <a href="/materials/{{ m.id }}/edit">编辑</a>
+                    {% if m.enabled != 0 %}
+                    <form method="post" action="/materials/{{ m.id }}/delete" onsubmit="return confirm('确认停用这个材料？历史订单不会删除。')">
+                        <button type="submit" class="link-danger">停用</button>
+                    </form>
+                    {% else %}
+                    <form method="post" action="/materials/{{ m.id }}/restore">
+                        <button type="submit" class="link-button">恢复</button>
+                    </form>
+                    {% endif %}
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <div class="empty">暂无材料，请先新增。</div>
+    {% endif %}
+</section>
+{% endblock %}

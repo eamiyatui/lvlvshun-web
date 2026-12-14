@@ -1,0 +1,377 @@
+{% extends "base.html" %}
+{% block title %}收支统计 - 铝铝顺{% endblock %}
+
+{% macro payment_action(order, today, return_to) %}
+{% if order.unpaid_amount > 0 %}
+<button
+    class="finance-pay-trigger"
+    type="button"
+    data-finance-pay
+    data-customer-id="{{ order.customer_id }}"
+    data-customer-name="{{ order.customer_name|e }}"
+    data-order-key="{{ order.order_key }}"
+    data-order-no="{{ (order.display_order_no or '-')|e }}"
+    data-unpaid="{{ '%.2f'|format(order.unpaid_amount) }}"
+    data-today="{{ today }}"
+    data-return-to="{{ return_to|e }}"
+>收款</button>
+{% else %}
+<span class="finance-status finance-status-settled">已结清</span>
+{% endif %}
+{% endmacro %}
+
+{% block content %}
+<div class="page-head finance-head">
+    <div>
+        <h1>收支统计</h1>
+        <p>订单应收与实际到账分开记录，收款后自动重新计算未付和预收。</p>
+    </div>
+    <button class="btn primary" id="financeOpenGeneralPayment" type="button">登记统一收款</button>
+</div>
+
+{% if saved %}<div class="notice success">收款已登记，欠款已重新计算。</div>{% endif %}
+{% if deleted %}<div class="notice">收款记录已删除。</div>{% endif %}
+{% if error %}<div class="notice error">{{ error }}</div>{% endif %}
+
+<section class="summary-row finance-summary">
+    <div class="summary-card finance-summary-card">
+        <div class="summary-label">{% if view == 'month' %}本月订单应收{% else %}累计订单应收{% endif %}</div>
+        <div class="summary-num">¥{{ "%.0f"|format(summary.order_total) }}</div>
+    </div>
+    <div class="summary-card finance-summary-card">
+        <div class="summary-label">{% if view == 'month' %}本月订单已收{% else %}已登记收款{% endif %}</div>
+        <div class="summary-num income">¥{{ "%.0f"|format(summary.payment_total) }}</div>
+    </div>
+    <div class="summary-card finance-summary-card">
+        <div class="summary-label">{% if view == 'month' %}本月订单未付{% else %}当前试算欠款{% endif %}</div>
+        <div class="summary-num debt">¥{{ "%.0f"|format(summary.outstanding_total) }}</div>
+    </div>
+    <div class="summary-card finance-summary-card">
+        <div class="summary-label">{% if view == 'month' %}本月订单数{% else %}预收余额{% endif %}</div>
+        <div class="summary-num">{% if view == 'month' %}{{ month_summary.order_count }}{% else %}¥{{ "%.0f"|format(summary.credit_total) }}{% endif %}</div>
+    </div>
+</section>
+
+<details class="panel finance-entry-panel" id="financeEntryPanel">
+    <summary>
+        <span>
+            <b>登记统一收款</b>
+            <small>一笔到账按该顾客最早未结订单依次冲销</small>
+        </span>
+        <span class="finance-summary-toggle">展开填写</span>
+    </summary>
+    <form class="finance-entry-form" method="post" action="/finance/payments">
+        <input type="hidden" name="return_to" value="{{ return_to }}">
+        <input type="hidden" name="target_order_key" value="">
+        <label>
+            <span>顾客</span>
+            <select id="financeGeneralCustomer" name="customer_id" required>
+                <option value="">选择顾客</option>
+                {% for customer in customer_options %}
+                <option value="{{ customer.id }}">{{ customer.name }}{% if not customer.is_active %}（已归档）{% endif %}</option>
+                {% endfor %}
+            </select>
+        </label>
+        <label>
+            <span>收款金额</span>
+            <input name="amount" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="0.00" required>
+        </label>
+        <label>
+            <span>收款日期</span>
+            <input name="received_on" type="date" value="{{ today }}" required>
+        </label>
+        <label>
+            <span>收款方式</span>
+            <input name="payment_method" list="paymentMethods" maxlength="40" placeholder="例如：微信、支付宝、现金">
+        </label>
+        <label class="finance-note-field">
+            <span>备注</span>
+            <input name="note" maxlength="200" placeholder="例如：微信转账、补7月货款">
+        </label>
+        <button type="submit">确认收款</button>
+    </form>
+</details>
+
+<section class="panel finance-control-panel">
+    <nav class="finance-view-tabs" aria-label="收支查看方式">
+        <a class="finance-view-tab {% if view == 'customer' %}active{% endif %}" href="/finance?view=customer{% if selected_customer_id %}&customer_id={{ selected_customer_id }}{% endif %}">按顾客查看</a>
+        <a class="finance-view-tab {% if view == 'month' %}active{% endif %}" href="/finance?view=month&month={{ selected_month }}">按月份查看全部订单</a>
+    </nav>
+    <form class="finance-compact-filter" method="get" action="/finance">
+        <input type="hidden" name="view" value="{{ view }}">
+        {% if view == 'month' %}
+        <label>
+            <span>月份</span>
+            <input name="month" type="month" value="{{ selected_month }}">
+        </label>
+        {% else %}
+        <label>
+            <span>顾客</span>
+            <select name="customer_id">
+                <option value="0">全部顾客</option>
+                {% for customer in customer_options %}
+                <option value="{{ customer.id }}" {% if selected_customer_id == customer.id %}selected{% endif %}>{{ customer.name }}</option>
+                {% endfor %}
+            </select>
+        </label>
+        {% endif %}
+        <button type="submit">查看</button>
+        <a class="btn" href="/finance">重置</a>
+    </form>
+    {% if unbound_order_count %}
+    <p class="finance-warning">另有 {{ unbound_order_count }} 笔未绑定顾客的订单（¥{{ "%.0f"|format(unbound_order_amount) }}），暂不计入欠款。</p>
+    {% endif %}
+</section>
+
+<datalist id="paymentMethods">
+    {% for method in payment_methods %}<option value="{{ method }}">{% endfor %}
+</datalist>
+
+{% if view == 'month' %}
+<section class="panel finance-month-overview">
+    <div class="finance-month-overview-head">
+        <div>
+            <h2>{{ selected_month }} 月订单统计</h2>
+            <p class="muted">{{ month_summary.customer_count }} 位顾客 · {{ month_summary.order_count }} 笔订单 · 应收 ¥{{ "%.2f"|format(month_summary.order_total) }} · 已收 ¥{{ "%.2f"|format(month_summary.payment_total) }} · 未付 ¥{{ "%.2f"|format(month_summary.outstanding_total) }}</p>
+        </div>
+        <a class="btn" href="/finance/export?customer_id=0&month={{ selected_month }}">导出本月全部订单</a>
+    </div>
+    {% if month_orders %}
+    <div class="table-scroll">
+        <table class="data-table finance-table finance-order-grid">
+            <thead>
+                <tr>
+                    <th class="w-customer">顾客</th>
+                    <th class="w-time">日期</th>
+                    <th class="w-order">单号</th>
+                    <th>订单明细</th>
+                    <th class="w-money">应付</th>
+                    <th class="w-money">已收</th>
+                    <th class="w-money">未付</th>
+                    <th class="w-action-wide">操作</th>
+                </tr>
+            </thead>
+            <tbody>
+            {% for order in month_orders %}
+                <tr>
+                    <td>{{ order.customer_name }}</td>
+                    <td>{{ order.entry_date }}</td>
+                    <td>{{ order.display_order_no or '-' }}</td>
+                    <td>{{ order.business_label }} · {{ order.content_summary }}</td>
+                    <td>¥{{ "%.2f"|format(order.entry_amount) }}</td>
+                    <td class="income">¥{{ "%.2f"|format(order.allocated_payment) }}</td>
+                    <td class="{% if order.unpaid_amount > 0 %}debt{% else %}settled{% endif %}">¥{{ "%.2f"|format(order.unpaid_amount) }}</td>
+                    <td>
+                        <div class="finance-row-actions">
+                            {{ payment_action(order, today, return_to) }}
+                            <a href="{{ order.detail_url }}">打开</a>
+                        </div>
+                    </td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="empty">这个月份还没有订单。</div>
+    {% endif %}
+</section>
+{% else %}
+{% if finance_customers %}
+<div class="finance-customer-list">
+{% for customer in finance_customers %}
+<details class="archive-group finance-customer" {% if q and finance_customers|length == 1 %}open{% endif %}>
+    <summary>
+        <span class="archive-title">
+            {{ customer.customer_name }}
+            {% if not customer.customer_is_active %}<em class="archive-note">已归档</em>{% endif %}
+        </span>
+        <span class="finance-balance-line">
+            <b>订单 ¥{{ "%.0f"|format(customer.order_total) }}</b>
+            <b class="income">收款 ¥{{ "%.0f"|format(customer.payment_total) }}</b>
+            {% if customer.outstanding > 0 %}
+            <b class="debt">未付 ¥{{ "%.0f"|format(customer.outstanding) }}</b>
+            {% elif customer.credit > 0 %}
+            <b class="credit">预收 ¥{{ "%.0f"|format(customer.credit) }}</b>
+            {% else %}
+            <b class="settled">已结清</b>
+            {% endif %}
+        </span>
+    </summary>
+    <div class="archive-children">
+    {% for year in customer.years %}
+    <details class="archive-group archive-year finance-year" {% if year.is_current %}open{% endif %}>
+        <summary>
+            <span class="archive-title">{{ year.year_label }}</span>
+            <span class="archive-stats">年应收 ¥{{ "%.0f"|format(year.order_amount) }} · 年实收 ¥{{ "%.0f"|format(year.payment_amount) }} · 当前未付 ¥{{ "%.0f"|format(year.unpaid_amount) }}</span>
+        </summary>
+        <div class="archive-children">
+        {% for month in year.months %}
+        <details class="archive-group archive-month finance-month" {% if month.is_current %}open{% endif %}>
+            <summary>
+                <span class="archive-title">{{ month.month_label }}</span>
+                <span class="archive-stats">应收 ¥{{ "%.0f"|format(month.order_amount) }} · 实收 ¥{{ "%.0f"|format(month.payment_amount) }} · 当前未付 ¥{{ "%.0f"|format(month.unpaid_amount) }}</span>
+            </summary>
+            <section class="panel finance-month-panel">
+                <div class="finance-month-toolbar">
+                    <span>已冲销本月应收 ¥{{ "%.2f"|format(month.cleared_amount) }}</span>
+                    <a class="btn" href="/finance/export?customer_id={{ customer.customer_id }}&month={{ month.month_key }}">导出本月Excel</a>
+                </div>
+                <div class="table-scroll">
+                    <table class="data-table finance-table">
+                        <thead>
+                            <tr>
+                                <th class="w-time">日期</th>
+                                <th class="w-status">类型</th>
+                                <th class="w-order">单号</th>
+                                <th>业务 / 备注</th>
+                                <th class="w-money">应收</th>
+                                <th class="w-money">实收</th>
+                                <th class="w-money">未付</th>
+                                <th class="w-action-wide">操作</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                        {% for entry in month.entries %}
+                            <tr class="finance-entry-{{ entry.entry_type }}">
+                                <td>{{ entry.entry_date }}</td>
+                                <td>{{ entry.entry_label }}</td>
+                                {% if entry.entry_type == 'order' %}
+                                <td>{{ entry.display_order_no or '-' }}</td>
+                                <td>{{ entry.business_label }} · {{ entry.content_summary }}</td>
+                                <td>¥{{ "%.2f"|format(entry.entry_amount) }}</td>
+                                <td class="income">¥{{ "%.2f"|format(entry.allocated_payment) }}</td>
+                                <td class="{% if entry.unpaid_amount > 0 %}debt{% else %}settled{% endif %}">¥{{ "%.2f"|format(entry.unpaid_amount) }}</td>
+                                <td>
+                                    <div class="finance-row-actions">
+                                        {{ payment_action(entry, today, return_to) }}
+                                        <a href="{{ entry.detail_url }}">打开</a>
+                                    </div>
+                                </td>
+                                {% else %}
+                                <td>-</td>
+                                <td>
+                                    {{ entry.payment_method or '未填方式' }}
+                                    {% if entry.note %} · {{ entry.note }}{% endif %}
+                                    {% if entry.target_missing %} · <span class="finance-payment-warning">原订单已删除，暂未改记其他订单</span>{% elif entry.target_order_key %} · 指定订单{% else %} · 统一分配{% endif %}
+                                    {% if entry.created_by %} · {{ entry.created_by }}{% endif %}
+                                </td>
+                                <td>-</td>
+                                <td class="income">¥{{ "%.2f"|format(entry.entry_amount) }}</td>
+                                <td>-</td>
+                                <td>
+                                    <form method="post" action="/finance/payments/{{ entry.id }}/delete" onsubmit="return confirm('确认删除这笔收款记录？');">
+                                        <input type="hidden" name="return_to" value="{{ return_to }}">
+                                        <button class="link-danger" type="submit">删除</button>
+                                    </form>
+                                </td>
+                                {% endif %}
+                            </tr>
+                        {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </details>
+        {% endfor %}
+        </div>
+    </details>
+    {% endfor %}
+    </div>
+</details>
+{% endfor %}
+</div>
+{% else %}
+<section class="panel"><div class="empty">还没有符合条件的收支记录。</div></section>
+{% endif %}
+{% endif %}
+
+<dialog class="finance-payment-dialog" id="financePaymentDialog">
+    <form method="post" action="/finance/payments" id="financePaymentForm">
+        <input id="financeDialogCustomerId" type="hidden" name="customer_id">
+        <input id="financeDialogOrderKey" type="hidden" name="target_order_key">
+        <input id="financeDialogReturnTo" type="hidden" name="return_to">
+        <input type="hidden" name="note" value="订单直接收款">
+        <div class="finance-dialog-head">
+            <div>
+                <span class="finance-dialog-kicker">订单直接收款</span>
+                <h2 id="financeDialogTitle">登记收款</h2>
+            </div>
+            <button class="finance-dialog-close" type="button" data-finance-close aria-label="关闭">×</button>
+        </div>
+        <div class="finance-dialog-order">
+            <span id="financeDialogCustomer">-</span>
+            <b id="financeDialogOrder">-</b>
+            <em>当前未付 ¥<span id="financeDialogUnpaid">0.00</span></em>
+        </div>
+        <div class="finance-dialog-fields">
+            <label>
+                <span>本次收款</span>
+                <input id="financeDialogAmount" name="amount" type="number" min="0.01" step="0.01" inputmode="decimal" required>
+            </label>
+            <label>
+                <span>收款日期</span>
+                <input id="financeDialogDate" name="received_on" type="date" required>
+            </label>
+            <label class="finance-dialog-method">
+                <span>收款方式</span>
+                <input name="payment_method" list="paymentMethods" maxlength="40" placeholder="例如：微信、支付宝、现金">
+            </label>
+        </div>
+        <div class="finance-dialog-actions">
+            <button class="btn" type="button" data-finance-close>取消</button>
+            <button type="submit">确认入账</button>
+        </div>
+    </form>
+</dialog>
+
+<script>
+(function () {
+    const entryPanel = document.getElementById('financeEntryPanel');
+    const entryButton = document.getElementById('financeOpenGeneralPayment');
+    const generalCustomer = document.getElementById('financeGeneralCustomer');
+    if (entryPanel && entryButton) {
+        entryButton.addEventListener('click', function () {
+            entryPanel.open = true;
+            entryPanel.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            window.setTimeout(function () { if (generalCustomer) generalCustomer.focus(); }, 250);
+        });
+    }
+
+    const dialog = document.getElementById('financePaymentDialog');
+    if (!dialog) return;
+    const fields = {
+        customerId: document.getElementById('financeDialogCustomerId'),
+        orderKey: document.getElementById('financeDialogOrderKey'),
+        returnTo: document.getElementById('financeDialogReturnTo'),
+        customer: document.getElementById('financeDialogCustomer'),
+        order: document.getElementById('financeDialogOrder'),
+        unpaid: document.getElementById('financeDialogUnpaid'),
+        amount: document.getElementById('financeDialogAmount'),
+        date: document.getElementById('financeDialogDate')
+    };
+
+    document.querySelectorAll('[data-finance-pay]').forEach(function (button) {
+        button.addEventListener('click', function () {
+            fields.customerId.value = button.dataset.customerId || '';
+            fields.orderKey.value = button.dataset.orderKey || '';
+            fields.returnTo.value = button.dataset.returnTo || '/finance';
+            fields.customer.textContent = button.dataset.customerName || '-';
+            fields.order.textContent = button.dataset.orderNo || '-';
+            fields.unpaid.textContent = button.dataset.unpaid || '0.00';
+            fields.amount.value = button.dataset.unpaid || '';
+            fields.date.value = button.dataset.today || '';
+            dialog.showModal();
+            window.setTimeout(function () { fields.amount.select(); }, 0);
+        });
+    });
+
+    dialog.querySelectorAll('[data-finance-close]').forEach(function (button) {
+        button.addEventListener('click', function () { dialog.close(); });
+    });
+    dialog.addEventListener('click', function (event) {
+        if (event.target === dialog) dialog.close();
+    });
+}());
+</script>
+{% endblock %}

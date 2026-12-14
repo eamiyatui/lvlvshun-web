@@ -1,0 +1,123 @@
+{% extends "base.html" %}
+{% block title %}垭口套订单 - 铝铝顺{% endblock %}
+{% block content %}
+<div class="page-head">
+    <div>
+        <h1>垭口套订单</h1>
+        <p>订单详情、生产单和批量打印统一在这里管理。</p>
+    </div>
+    <div class="head-actions">
+        <div class="today-turnover">
+            <span>今日营业额</span>
+            <strong>¥{{ "%.0f"|format(today_summary.amount) }}</strong>
+            <small>{{ today_summary.order_count }} 单</small>
+        </div>
+        <a class="btn primary" href="/orders/new">新建垭口套</a>
+        <button class="btn" type="submit" form="batchPrintForm">批量打印选中</button>
+    </div>
+</div>
+
+<section class="panel">
+    <form class="toolbar" method="get" action="/orders">
+        <input name="q" value="{{ q }}" placeholder="订单号 / 客户 / 材料">
+        <select name="print_status">
+            <option value="" {% if not print_status %}selected{% endif %}>全部打印状态</option>
+            <option value="unprinted" {% if print_status == 'unprinted' %}selected{% endif %}>未打印</option>
+            <option value="printed" {% if print_status == 'printed' %}selected{% endif %}>已打印</option>
+        </select>
+        <button type="submit">筛选</button>
+        <a class="btn" href="/orders">重置</a>
+    </form>
+</section>
+
+<form id="batchPrintForm" method="get" action="/prints/batch" target="_blank" onsubmit="return validateBatchPrint()"></form>
+
+{% if order_groups %}
+<div class="order-archive-list">
+{% for year in order_groups %}
+<details class="archive-group archive-year" {% if year.is_current %}open{% endif %}>
+    <summary>
+        <span class="archive-title">{{ year.year_label }}</span>
+        <span class="archive-stats">年统计 {{ year.order_count }} 单 · ¥{{ "%.0f"|format(year.amount) }}</span>
+    </summary>
+    <div class="archive-children">
+    {% for month in year.months %}
+    <details class="archive-group archive-month" {% if month.is_current %}open{% endif %}>
+        <summary>
+            <span class="archive-title">{{ month.month_label }}</span>
+            <span class="archive-stats">月统计 {{ month.order_count }} 单 · ¥{{ "%.0f"|format(month.amount) }}</span>
+        </summary>
+        <div class="archive-children">
+        {% for day in month.days %}
+        <details class="archive-group archive-day" {% if day.is_today %}open{% endif %}>
+            <summary>
+                <span class="archive-title">{{ day.date_label }}</span>
+                <span class="archive-stats">{{ '今日营业额' if day.is_today else '当日营业额' }} ¥{{ "%.0f"|format(day.amount) }} · {{ day.order_count }} 单</span>
+            </summary>
+            <section class="panel archive-day-panel">
+                <div class="table-scroll">
+                <table class="data-table order-management-table">
+                    <thead>
+                        <tr>
+                            <th class="w-check">选择</th>
+                            <th class="w-order">订单号</th>
+                            <th class="w-customer">客户</th>
+                            <th class="w-product">产品 / 材料</th>
+                            <th class="w-size">尺寸</th>
+                            <th class="w-num">数量</th>
+                            <th class="w-money">金额</th>
+                            <th class="w-status">打印</th>
+                            <th class="w-action-wide">操作</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for o in day.orders %}
+                        <tr>
+                            <td><input type="checkbox" name="item" value="order:{{ o.id }}" form="batchPrintForm"></td>
+                            <td><a href="/orders/{{ o.id }}/issue">{{ o.order_no }}</a></td>
+                            <td>{{ o.customer_name or '-' }}</td>
+                            <td class="multi-text">
+                                <strong>{{ o.product_type }}</strong>
+                                <span>{{ o.material_code or '' }} {{ o.material_name or '-' }}</span>
+                            </td>
+                            <td>{{ o.width_mm }} × {{ o.height_mm }} × {{ o.wall_thickness_mm }} mm</td>
+                            <td>{{ o.quantity }}</td>
+                            <td>¥{{ "%.2f"|format(o.total_amount) }}</td>
+                            <td><span class="status {{ 'ok' if o.printed_at else '' }}">{{ '已打印' if o.printed_at else '未打印' }}</span></td>
+                            <td>
+                                <a href="/orders/{{ o.id }}/issue#productionDoc">生产单</a>
+                                <span class="sep">|</span>
+                                <a href="/orders/{{ o.id }}">详情</a>
+                                <span class="sep">|</span>
+                                <form class="delete-form" method="post" action="/orders/{{ o.id }}/delete" onsubmit="return confirm('确定删除这张订单吗？删除后不可恢复。');">
+                                    <button class="link-danger" type="submit">删除</button>
+                                </form>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+                </div>
+            </section>
+        </details>
+        {% endfor %}
+        </div>
+    </details>
+    {% endfor %}
+    </div>
+</details>
+{% endfor %}
+</div>
+{% else %}
+<section class="panel"><div class="empty">没有符合条件的垭口套订单。</div></section>
+{% endif %}
+
+<script>
+function validateBatchPrint() {
+    const selected = document.querySelectorAll('input[name="item"][form="batchPrintForm"]:checked');
+    if (selected.length) return true;
+    alert("请先选择需要打印的订单");
+    return false;
+}
+</script>
+{% endblock %}

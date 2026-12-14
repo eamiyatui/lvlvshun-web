@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}雕刻记录 - 铝铝顺{% endblock %}
+{% block content %}
+<div class="page-head">
+    <div>
+        <h1>雕刻记录</h1>
+        <p>查看雕刻与弯圆生成并保存的出单图片和金额明细。</p>
+    </div>
+    <a class="btn primary" href="/drawing-tool">新建雕刻单</a>
+</div>
+
+<section class="panel">
+    {% if orders %}
+    <table class="data-table">
+        <thead>
+            <tr>
+                <th>单号</th>
+                <th>客户 / 店铺</th>
+                <th>型材</th>
+                <th>颜色</th>
+                <th class="w-num">数量</th>
+                <th class="w-money">金额</th>
+                <th class="w-time">时间</th>
+                <th class="w-action">操作</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for o in orders %}
+            <tr>
+                <td><a href="/drawing-orders/{{ o.id }}">{{ o.order_no }}</a></td>
+                <td>{{ o.shop_name or '-' }}</td>
+                <td>{{ o.material_name or '-' }}</td>
+                <td>{{ o.color_name or '-' }}</td>
+                <td>{{ o.quantity }}块</td>
+                <td>¥{{ "%.0f"|format(o.total_amount or 0) }}</td>
+                <td>{{ o.created_at[5:16] if o.created_at else '-' }}</td>
+                <td>
+                    <a href="/drawing-orders/{{ o.id }}">查看</a>
+                    <span class="muted-sep">/</span>
+                    <a href="/drawing-orders/{{ o.id }}/glass" target="_blank">玻璃</a>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <div class="empty">还没有图纸记录。</div>
+    {% endif %}
+</section>
+{% endblock %}

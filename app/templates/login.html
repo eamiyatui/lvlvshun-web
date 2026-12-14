@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <title>登录 - 铝铝顺</title>
+    <link rel="stylesheet" href="/static/style.css?v=2026070204">
+</head>
+<body class="login-page pro-login-page">
+    <div class="login-shell">
+        <section class="login-brand-panel">
+            <div class="login-logo-block">
+                <img class="login-logo-img" src="/static/logo_mark.png?v=2" alt="铝铝顺">
+                <div>
+                    <div class="login-brand-title">铝铝顺</div>
+                    <div class="login-brand-sub">铝材接单出单系统</div>
+                </div>
+            </div>
+
+            <div class="login-slogan">
+                <h2>接单、算料、出单，一套完成</h2>
+                <p>面向铝材门店与小型加工场景，快速录入客户、匹配型材规格、生成客户回执单和生产单。</p>
+            </div>
+
+            <div class="login-feature-grid">
+                <div>
+                    <b>订单录入</b>
+                    <span>客户、尺寸、墙厚、数量快速填写</span>
+                </div>
+                <div>
+                    <b>型材匹配</b>
+                    <span>按看面、单双包和墙厚自动匹配</span>
+                </div>
+                <div>
+                    <b>单据输出</b>
+                    <span>客户回执单与生产单一键生成</span>
+                </div>
+                <div>
+                    <b>AI分析</b>
+                    <span>查看型材热度、客户排行和规格偏好</span>
+                </div>
+            </div>
+        </section>
+
+        <section class="login-form-panel">
+            <div class="login-form-head">
+                <h1>账号登录</h1>
+                <p>登录后进入接单工作台</p>
+            </div>
+
+            {% if error %}
+            <div class="error login-error">{{ error }}</div>
+            {% endif %}
+
+            <form method="post" action="/login">
+                <div class="form-item">
+                    <label>用户名</label>
+                    <input name="username" autocomplete="username" required placeholder="请输入用户名">
+                </div>
+
+                <div class="form-item">
+                    <label>密码</label>
+                    <input name="password" type="password" autocomplete="current-password" required placeholder="请输入密码">
+                </div>
+
+                <button class="primary login-submit" type="submit">进入工作台</button>
+            </form>
+
+            <div class="login-note">
+                如需试用，请联系管理员开通账号。
+            </div>
+        </section>
+    </div>
+</body>
+</html>

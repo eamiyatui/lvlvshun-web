@@ -1,0 +1,84 @@
+{% from "_yakuotao_frame.html" import yakuotao_frame %}
+<!doctype html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <title>垭口套生产单批量打印 - 铝铝顺</title>
+    <link rel="stylesheet" href="/static/style.css?v=2026071701">
+</head>
+<body class="production-batch-print-body">
+    <div class="print-actions batch-actions">
+        <button onclick="window.print()">打印选中生产单</button>
+    </div>
+
+    {% if orders %}
+    <section class="production-print-pages">
+        {% for o in orders %}
+        {% set needs_width = o.product_type in ['三边垭口套', '四边垭口套'] %}
+        <article class="production-print-page">
+            <div class="production-print-red">按单生产</div>
+            <h1>铝铝顺一体垭口套生产单</h1>
+
+            <div class="production-print-meta">
+                <div>客户：<strong>{{ o.customer_name or '' }}</strong></div>
+                <div>单号：<strong>{{ o.order_no or '' }}</strong></div>
+                <div>下单日期：<strong>{{ o.created_at[5:10] if o.created_at else '' }}</strong></div>
+                <div>交货日期：<strong>{{ o.delivery_date[5:10] if o.delivery_date else '' }}</strong></div>
+            </div>
+
+            <div class="production-print-grid">
+                <table class="production-main-table">
+                    <tr><th>产品</th><td colspan="5">{{ o.product_type }}{{ o.face_view_mm }}可视面</td></tr>
+                    <tr><th>颜色</th><td colspan="5">{{ o.material_color or '' }}</td></tr>
+                    <tr><th>款式</th><td colspan="5">{{ o.package_type }}　{{ o.product_type }}</td></tr>
+                    <tr>
+                        <th rowspan="2">已减尺</th>
+                        <td>{{ '高' if needs_width else '长' }}</td>
+                        <td>{{ '宽' if needs_width else '不计宽' }}</td>
+                        <td>墙厚</td>
+                        <td>左外高</td>
+                        <td>左内高</td>
+                    </tr>
+                    <tr>
+                        <td class="production-big-num">{{ o.height_mm }}</td>
+                        <td class="production-big-num">{{ o.width_mm if needs_width else '-' }}</td>
+                        <td class="production-big-num">{{ o.wall_thickness_mm }}</td>
+                        <td></td>
+                        <td></td>
+                    </tr>
+                    <tr><th>数量</th><td colspan="5" class="production-big-num">{{ o.quantity }}</td></tr>
+                    <tr><th>备注</th><td colspan="5">{{ o.production_note or o.customer_note or '' }}</td></tr>
+                    <tr><th>价格</th><td colspan="5">单价：{{ "%.2f"|format(o.unit_price_snapshot or 0) }}　米数：{{ "%.3f"|format(o.total_length_m or 0) }}　金额：{{ "%.2f"|format(o.total_amount or 0) }}元</td></tr>
+                </table>
+
+                <div class="production-side">
+                    <table class="production-side-table">
+                        <tr>
+                            <th>{{ '套线长' if not needs_width else '套线高' }}</th>
+                            <td>{{ o.height_mm }}*{{ o.quantity }}</td>
+                            <th>宽度</th>
+                            <td>{{ o.width_mm if needs_width else '-' }}</td>
+                        </tr>
+                        <tr>
+                            <th>备注</th>
+                            <td colspan="3">内口含筋　{{ o.production_note or '按单加工' }}</td>
+                        </tr>
+                        <tr>
+                            <th>型号</th>
+                            <td>{{ o.matched_main_width_mm or '-' }}</td>
+                            <th>墙厚</th>
+                            <td>{{ o.wall_thickness_mm }}</td>
+                        </tr>
+                    </table>
+
+                    {{ yakuotao_frame(o.product_type, o.width_mm, o.height_mm, 'batch') }}
+                </div>
+            </div>
+        </article>
+        {% endfor %}
+    </section>
+    {% else %}
+    <div class="empty batch-empty">没有选择可打印生产单。</div>
+    {% endif %}
+</body>
+</html>

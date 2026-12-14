@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <title>雕弯批量打印 - 铝铝顺</title>
+    <link rel="stylesheet" href="/static/style.css?v=2026070305">
+</head>
+<body class="drawing-batch-print-body">
+    <div class="print-actions batch-actions">
+        <button onclick="window.print()">打印选中图纸</button>
+    </div>
+
+    {% if drawing_orders %}
+    <section class="drawing-print-pages">
+        {% for d in drawing_orders %}
+        <article class="drawing-print-page">
+            <img src="/drawing-orders/{{ d.id }}/image" alt="{{ d.order_no }}">
+        </article>
+        {% endfor %}
+    </section>
+    {% else %}
+    <div class="empty batch-empty">没有选择可打印图纸。</div>
+    {% endif %}
+</body>
+</html>
