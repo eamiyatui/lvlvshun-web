@@ -25,3 +25,7 @@ $env:LVLVSHUN_BOOTSTRAP_ADMIN_PASSWORD = [System.Net.NetworkCredential]::new('',
 - `app/database.py` 和 `app/migrations.py` 管理数据库初始化与迁移。[运行手册](docs/RUNBOOK.md)
 
 在仓库根目录运行 `python -m unittest discover -s tests -v`。启动后访问 [健康检查](http://127.0.0.1:8200/health)。
+
+## 许可证
+
+本项目的原创代码使用 [MIT 许可证](LICENSE)。随附的 html2canvas 由其作者按 MIT 许可发布，版权声明见 [库文件](app/static/html2canvas.min.js)。
